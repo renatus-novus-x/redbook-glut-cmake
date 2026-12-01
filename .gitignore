@@ -1,0 +1,12 @@
+# Build output
+/build/
+build-*/
+out/
+
+# Fetched upstream samples and patched copies (never commit sample sources)
+_deps/
+redbook-patched/
+*.zip
+
+# Screenshots are kept only for the curated sets under docs/
+*.png.bak
