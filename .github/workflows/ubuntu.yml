@@ -1,0 +1,19 @@
+name: ubuntu
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install freeglut / GLU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y freeglut3-dev libglu1-mesa-dev libgl1-mesa-dev
+      - name: Configure
+        run: cmake -S . -B build
+      - name: Build all samples
+        run: cmake --build build -j

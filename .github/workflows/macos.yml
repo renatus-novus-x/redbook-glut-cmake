@@ -1,0 +1,16 @@
+name: macos
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      # No packages to install: macOS uses the Apple GLUT framework.
+      - name: Configure
+        run: cmake -S . -B build
+      - name: Build all samples
+        run: cmake --build build -j
