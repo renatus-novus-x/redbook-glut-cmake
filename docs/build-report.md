@@ -216,6 +216,9 @@ permission issue above.
 
 - macOS screenshots: needs the Screen Recording permission granted at
   the Mac, then re-run `scripts/screenshot-macos.sh` via the LaunchAgent.
-- Windows/macOS CI workflows are written but untested (no push yet).
+- CI: the repository was published as
+  <https://github.com/renatus-novus-x/redbook-glut-cmake> and all
+  three GitHub Actions workflows (ubuntu / macos / windows) passed
+  on the initial push (2026-12-02).
 - Next stage (separate chat): pick light samples (★ in
   `docs/samples.md`) and try them on NetBSD/x68k with Mesa.
