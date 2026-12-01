@@ -1,0 +1,177 @@
+--- a/tess.c
++++ b/tess.c
+@@ -53,6 +53,15 @@
+ #else
+ #include <GL/glut.h>
+ #endif
++
++/* Generic GLU callback pointer type, used for the casts below.
++ * Mesa GLU headers call this _GLUfuncptr, but the Apple and
++ * Windows SDK GLU headers do not provide it, so define our own. */
++#if defined(_WIN32)
++typedef void (CALLBACK *RBGLUfuncptr)(void);
++#else
++typedef void (*RBGLUfuncptr)(void);
++#endif
+ #include <stdlib.h>
+ #include <stdio.h>
+ 
+@@ -145,13 +154,13 @@
+ 
+    tobj = gluNewTess();
+    gluTessCallback(tobj, GLU_TESS_VERTEX, 
+-                   glVertex3dv);
++                   (RBGLUfuncptr) glVertex3dv);
+    gluTessCallback(tobj, GLU_TESS_BEGIN, 
+-                   beginCallback);
++                   (RBGLUfuncptr) beginCallback);
+    gluTessCallback(tobj, GLU_TESS_END, 
+-                   endCallback);
++                   (RBGLUfuncptr) endCallback);
+    gluTessCallback(tobj, GLU_TESS_ERROR, 
+-                   errorCallback);
++                   (RBGLUfuncptr) errorCallback);
+ 
+    /*  rectangle with triangular hole inside  */
+    glNewList(startList, GL_COMPILE);
+@@ -172,15 +181,15 @@
+    glEndList();
+ 
+    gluTessCallback(tobj, GLU_TESS_VERTEX, 
+-                   vertexCallback);
++                   (RBGLUfuncptr) vertexCallback);
+    gluTessCallback(tobj, GLU_TESS_BEGIN, 
+-                   beginCallback);
++                   (RBGLUfuncptr) beginCallback);
+    gluTessCallback(tobj, GLU_TESS_END, 
+-                   endCallback);
++                   (RBGLUfuncptr) endCallback);
+    gluTessCallback(tobj, GLU_TESS_ERROR, 
+-                   errorCallback);
++                   (RBGLUfuncptr) errorCallback);
+    gluTessCallback(tobj, GLU_TESS_COMBINE, 
+-                   combineCallback);
++                   (RBGLUfuncptr) combineCallback);
+ 
+    /*  smooth shaded, self-intersecting star  */
+    glNewList(startList + 1, GL_COMPILE);
+--- a/tesswind.c
++++ b/tesswind.c
+@@ -47,6 +47,15 @@
+ #else
+ #include <GL/glut.h>
+ #endif
++
++/* Generic GLU callback pointer type, used for the casts below.
++ * Mesa GLU headers call this _GLUfuncptr, but the Apple and
++ * Windows SDK GLU headers do not provide it, so define our own. */
++#if defined(_WIN32)
++typedef void (CALLBACK *RBGLUfuncptr)(void);
++#else
++typedef void (*RBGLUfuncptr)(void);
++#endif
+ #include <stdlib.h>
+ #include <stdio.h>
+ 
+@@ -212,15 +221,15 @@
+ 
+    tobj = gluNewTess();
+    gluTessCallback(tobj, GLU_TESS_VERTEX, 
+-                   glVertex3dv);
++                   (RBGLUfuncptr) glVertex3dv);
+    gluTessCallback(tobj, GLU_TESS_BEGIN, 
+-                   beginCallback);
++                   (RBGLUfuncptr) beginCallback);
+    gluTessCallback(tobj, GLU_TESS_END, 
+-                   endCallback);
++                   (RBGLUfuncptr) endCallback);
+    gluTessCallback(tobj, GLU_TESS_ERROR, 
+-                   errorCallback);
++                   (RBGLUfuncptr) errorCallback);
+    gluTessCallback(tobj, GLU_TESS_COMBINE, 
+-                   combineCallback);
++                   (RBGLUfuncptr) combineCallback);
+ 
+    list = glGenLists(4);
+    makeNewLists();
+--- a/surface.c
++++ b/surface.c
+@@ -48,6 +48,15 @@
+ #else
+ #include <GL/glut.h>
+ #endif
++
++/* Generic GLU callback pointer type, used for the casts below.
++ * Mesa GLU headers call this _GLUfuncptr, but the Apple and
++ * Windows SDK GLU headers do not provide it, so define our own. */
++#if defined(_WIN32)
++typedef void (CALLBACK *RBGLUfuncptr)(void);
++#else
++typedef void (*RBGLUfuncptr)(void);
++#endif
+ #include <stdlib.h>
+ #include <stdio.h>
+ 
+@@ -114,7 +123,7 @@
+    gluNurbsProperty(theNurb, GLU_SAMPLING_TOLERANCE, 25.0);
+    gluNurbsProperty(theNurb, GLU_DISPLAY_MODE, GLU_FILL);
+    gluNurbsCallback(theNurb, GLU_ERROR, 
+-                    nurbsError);
++                    (RBGLUfuncptr) nurbsError);
+ }
+ 
+ void display(void)
+--- a/trim.c
++++ b/trim.c
+@@ -47,6 +47,15 @@
+ #else
+ #include <GL/glut.h>
+ #endif
++
++/* Generic GLU callback pointer type, used for the casts below.
++ * Mesa GLU headers call this _GLUfuncptr, but the Apple and
++ * Windows SDK GLU headers do not provide it, so define our own. */
++#if defined(_WIN32)
++typedef void (CALLBACK *RBGLUfuncptr)(void);
++#else
++typedef void (*RBGLUfuncptr)(void);
++#endif
+ #include <stdio.h>
+ 
+ #ifndef CALLBACK
+@@ -111,7 +120,7 @@
+    gluNurbsProperty(theNurb, GLU_SAMPLING_TOLERANCE, 25.0);
+    gluNurbsProperty(theNurb, GLU_DISPLAY_MODE, GLU_FILL);
+    gluNurbsCallback(theNurb, GLU_ERROR, 
+-                    nurbsError);
++                    (RBGLUfuncptr) nurbsError);
+ }
+ 
+ void display(void)
+--- a/quadric.c
++++ b/quadric.c
+@@ -48,6 +48,15 @@
+ #else
+ #include <GL/glut.h>
+ #endif
++
++/* Generic GLU callback pointer type, used for the casts below.
++ * Mesa GLU headers call this _GLUfuncptr, but the Apple and
++ * Windows SDK GLU headers do not provide it, so define our own. */
++#if defined(_WIN32)
++typedef void (CALLBACK *RBGLUfuncptr)(void);
++#else
++typedef void (*RBGLUfuncptr)(void);
++#endif
+ #include <stdio.h>
+ #include <stdlib.h>
+ 
+@@ -94,7 +103,7 @@
+    startList = glGenLists(4);
+    qobj = gluNewQuadric();
+    gluQuadricCallback(qobj, GLU_ERROR, 
+-                      errorCallback);
++                      (RBGLUfuncptr) errorCallback);
+ 
+    gluQuadricDrawStyle(qobj, GLU_FILL); /* smooth shaded */
+    gluQuadricNormals(qobj, GLU_SMOOTH);

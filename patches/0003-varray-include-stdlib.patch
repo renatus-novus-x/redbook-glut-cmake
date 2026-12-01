@@ -1,0 +1,10 @@
+--- a/varray.c
++++ b/varray.c
+@@ -45,6 +45,7 @@
+ #include <GL/glut.h>
+ #endif
+ #include <stdio.h>
++#include <stdlib.h>
+ 
+ #ifdef GL_VERSION_1_1
+ #define POINTER 1
