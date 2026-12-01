@@ -1,0 +1,32 @@
+Fix a heap-buffer-overflow in tess.c's combineCallback (upstream bug).
+
+The self-intersecting star fed to the GLU tessellator has 6 doubles
+per vertex (xyz + rgb), and combineCallback allocates exactly that:
+malloc(6 * sizeof(GLdouble)).  Its interpolation loop however runs
+"for (i = 3; i < 7; i++)", writing vertex[6] one element past the
+allocation and reading vertex_data[*][6] out of bounds.
+
+glibc and the Windows CRT tolerate the 8-byte overwrite, but the
+macOS allocator detects it: on macOS 14.8.7 (Intel) tess died at
+startup with SIGABRT -- nanov2_guard_corruption_detected -- inside a
+malloc called from Apple libGLU's gluTessEndPolygon
+(__gl_meshSplice / CheckForIntersect), i.e. the corruption was made
+by this callback and only detected later, inside the library.
+AddressSanitizer on Ubuntu reports the same write for both the
+unpatched upstream source and the 0001+0002+0003 patched source, so
+patch 0002 (the RBGLUfuncptr casts) is not the cause; the callback
+signatures match the GLU specification.
+
+Fix: interpolate only the components that exist (i = 3, 4, 5).
+
+--- a/tess.c
++++ b/tess.c
+@@ -111,7 +111,7 @@
+    vertex[0] = coords[0];
+    vertex[1] = coords[1];
+    vertex[2] = coords[2];
+-   for (i = 3; i < 7; i++)
++   for (i = 3; i < 6; i++)
+       vertex[i] = weight[0] * vertex_data[0][i] 
+                   + weight[1] * vertex_data[1][i]
+                   + weight[2] * vertex_data[2][i] 
