@@ -45,6 +45,11 @@ can be checked on a machine that has no usable window system.
     and `planet` use them. The sphere is drawn the way GLU's `GLU_LINE`
     quadric looks (polar axis +Z: latitude rings + longitude lines), so
     the picture matches the real GLUT build.
+  * Geometry helpers also cover the solid variants the lighting
+    samples need — `glutSolidSphere()` (GLU quadric, smooth normals) —
+    plus `glutSolidCube()`, `glutWireCone()` / `glutSolidCone()` (GLU
+    quadrics) and `glutWireTorus()` / `glutSolidTorus()` (own
+    tessellation) for later batches.
   * Output path: environment variable `RB_SHIM_OUT`, else
     `<window title>.ppm` (any directory part of the title is stripped,
     so samples that pass `argv[0]` as the title are safe).
@@ -60,8 +65,10 @@ can be checked on a machine that has no usable window system.
   `EGL_PLATFORM=surfaceless` environment variable. The
   `EGL_PLATFORM_SURFACELESS_MESA` value is defined locally so
   `<EGL/eglext.h>` is not required.
-* Link line: `-lEGL -lGL` for the shim itself; samples additionally link
-  `-lGLU -lm` exactly as in the normal build (they call GLU directly).
+* Link line: `-lEGL -lGL -lGLU` for the shim itself (the solid
+  sphere/cone helpers use GLU quadrics; NetBSD's base system ships
+  libGLU under `/usr/X11R7`, verified present); samples additionally
+  link `-lm` and call GLU directly exactly as in the normal build.
 
 ## CMake integration
 

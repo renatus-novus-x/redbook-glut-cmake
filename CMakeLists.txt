@@ -107,7 +107,7 @@ if(REDBOOK_EGL_SHIM)
   add_library(rbglut_shim STATIC ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/glut_shim.c)
   target_include_directories(rbglut_shim PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/include ${EGL_INCLUDE_DIR})
-  target_link_libraries(rbglut_shim PUBLIC ${EGL_LIBRARY} OpenGL::GL)
+  target_link_libraries(rbglut_shim PUBLIC ${EGL_LIBRARY} ${REDBOOK_GL_LIBS})
 
   foreach(sample IN LISTS REDBOOK_EGL_SHIM_SAMPLES)
     if(REDBOOK_SAMPLES_FILTER AND NOT sample IN_LIST REDBOOK_SAMPLES_FILTER)

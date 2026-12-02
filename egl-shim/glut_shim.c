@@ -26,8 +26,8 @@
  *     eglGetPlatformDisplay / eglGetPlatformDisplayEXT so that EGL 1.4
  *     implementations (such as the Mesa 21.3.7 in NetBSD's base system)
  *     work unchanged.
- *   - Link with -lEGL -lGL (GLU comes from the sample's own use of GLU
- *     entry points, as with the normal build).
+ *   - Link with -lEGL -lGL -lGLU (the solid sphere/cone helpers use
+ *     GLU quadrics; NetBSD's base system ships libGLU under /usr/X11R7).
  */
 
 #include <stdio.h>
@@ -371,7 +371,7 @@ static void rb_keep_refs(void)
     (void)rb_keep_refs;
 }
 
-/* ------------------------------------------------------- wireframe helpers */
+/* --------------------------------------------------------- geometry helpers */
 
 /* Same geometry as classic GLUT's glutWireCube: 6 faces, each a line loop. */
 void glutWireCube(GLdouble size)
@@ -433,6 +433,152 @@ void glutWireSphere(GLdouble radius, GLint slices, GLint stacks)
             glVertex3d(radius * cos(phi) * ct,
                        radius * cos(phi) * st,
                        radius * sin(phi));
+        }
+        glEnd();
+    }
+}
+
+/* --------------------------------------------------------- solid helpers */
+
+/* Solid sphere via a GLU quadric with smooth normals — the same picture
+ * classic GLUT's glutSolidSphere produces (it is also GLU-based). */
+void glutSolidSphere(GLdouble radius, GLint slices, GLint stacks)
+{
+    GLUquadric *q = gluNewQuadric();
+    if (q == NULL)
+        return;
+    gluQuadricDrawStyle(q, GLU_FILL);
+    gluQuadricNormals(q, GLU_SMOOTH);
+    gluQuadricTexture(q, GL_FALSE);
+    gluSphere(q, radius, slices, stacks);
+    gluDeleteQuadric(q);
+}
+
+/* Solid cube: same vertex/face tables as glutWireCube above, drawn as
+ * quads with per-face outward normals (classic GLUT's solid cube). */
+void glutSolidCube(GLdouble size)
+{
+    static const GLfloat v[8][3] = {
+        {-0.5f, -0.5f, -0.5f}, { 0.5f, -0.5f, -0.5f},
+        { 0.5f,  0.5f, -0.5f}, {-0.5f,  0.5f, -0.5f},
+        {-0.5f, -0.5f,  0.5f}, { 0.5f, -0.5f,  0.5f},
+        { 0.5f,  0.5f,  0.5f}, {-0.5f,  0.5f,  0.5f}
+    };
+    static const GLfloat n[6][3] = {
+        { 0.0f,  0.0f, -1.0f}, { 0.0f,  0.0f,  1.0f},
+        { 0.0f, -1.0f,  0.0f}, { 1.0f,  0.0f,  0.0f},
+        { 0.0f,  1.0f,  0.0f}, {-1.0f,  0.0f,  0.0f}
+    };
+    static const int faces[6][4] = {
+        {0, 3, 2, 1}, {4, 5, 6, 7}, {0, 1, 5, 4},
+        {1, 2, 6, 5}, {2, 3, 7, 6}, {3, 0, 4, 7}
+    };
+    int f, i;
+    glPushMatrix();
+    glScaled(size, size, size);
+    for (f = 0; f < 6; f++) {
+        glBegin(GL_QUADS);
+        glNormal3fv(n[f]);
+        for (i = 0; i < 4; i++)
+            glVertex3fv(v[faces[f][i]]);
+        glEnd();
+    }
+    glPopMatrix();
+}
+
+/* Cone along +Z, centred on the origin (base at z = -height/2, apex at
+ * z = +height/2), as in classic GLUT. GLU cylinders run from z = 0, so
+ * translate by -height/2 first. */
+void glutWireCone(GLdouble base, GLdouble height, GLint slices, GLint stacks)
+{
+    GLUquadric *q = gluNewQuadric();
+    if (q == NULL)
+        return;
+    gluQuadricDrawStyle(q, GLU_LINE);
+    gluQuadricNormals(q, GLU_NONE);
+    glPushMatrix();
+    glTranslated(0.0, 0.0, -height / 2.0);
+    gluCylinder(q, base, 0.0, height, slices, stacks);
+    glPopMatrix();
+    gluDeleteQuadric(q);
+}
+
+void glutSolidCone(GLdouble base, GLdouble height, GLint slices, GLint stacks)
+{
+    GLUquadric *q = gluNewQuadric();
+    if (q == NULL)
+        return;
+    gluQuadricDrawStyle(q, GLU_FILL);
+    gluQuadricNormals(q, GLU_SMOOTH);
+    gluQuadricTexture(q, GL_FALSE);
+    glPushMatrix();
+    glTranslated(0.0, 0.0, -height / 2.0);
+    gluCylinder(q, base, 0.0, height, slices, stacks);
+    /* Base cap: a disk at z = 0 (local) facing -Z. */
+    glPushMatrix();
+    glRotated(180.0, 1.0, 0.0, 0.0);
+    gluDisk(q, 0.0, base, slices, 1);
+    glPopMatrix();
+    glPopMatrix();
+    gluDeleteQuadric(q);
+}
+
+/* Torus around the Z axis, tessellated directly. innerRadius is the
+ * tube radius, outerRadius the centreline radius (freeglut convention).
+ * Point on the surface for ring angle u and tube angle v:
+ *   ((R + r cos v) cos u, (R + r cos v) sin u, r sin v),
+ * with the matching analytic normal (cos v cos u, cos v sin u, sin v). */
+static void rb_torus_vertex(GLdouble R, GLdouble r, double u, double v)
+{
+    double cv = cos(v);
+    glNormal3d(cv * cos(u), cv * sin(u), sin(v));
+    glVertex3d((R + r * cv) * cos(u), (R + r * cv) * sin(u), r * sin(v));
+}
+
+void glutWireTorus(GLdouble innerRadius, GLdouble outerRadius,
+                   GLint nsides, GLint rings)
+{
+    const double pi = 3.14159265358979323846;
+    GLint i, j;
+    if (nsides < 2) nsides = 2;
+    if (rings < 3)  rings = 3;
+    /* Tube circles, one per ring step. */
+    for (i = 0; i < rings; i++) {
+        double u = 2.0 * pi * (double)i / (double)rings;
+        glBegin(GL_LINE_LOOP);
+        for (j = 0; j < nsides; j++) {
+            double v = 2.0 * pi * (double)j / (double)nsides;
+            rb_torus_vertex(outerRadius, innerRadius, u, v);
+        }
+        glEnd();
+    }
+    /* Centreline circles, one per tube step. */
+    for (j = 0; j < nsides; j++) {
+        double v = 2.0 * pi * (double)j / (double)nsides;
+        glBegin(GL_LINE_LOOP);
+        for (i = 0; i < rings; i++) {
+            double u = 2.0 * pi * (double)i / (double)rings;
+            rb_torus_vertex(outerRadius, innerRadius, u, v);
+        }
+        glEnd();
+    }
+}
+
+void glutSolidTorus(GLdouble innerRadius, GLdouble outerRadius,
+                    GLint nsides, GLint rings)
+{
+    const double pi = 3.14159265358979323846;
+    GLint i, j;
+    if (nsides < 2) nsides = 2;
+    if (rings < 3)  rings = 3;
+    for (i = 0; i < rings; i++) {
+        double u0 = 2.0 * pi * (double)i / (double)rings;
+        double u1 = 2.0 * pi * (double)(i + 1) / (double)rings;
+        glBegin(GL_QUAD_STRIP);
+        for (j = 0; j <= nsides; j++) {
+            double v = 2.0 * pi * (double)j / (double)nsides;
+            rb_torus_vertex(outerRadius, innerRadius, u0, v);
+            rb_torus_vertex(outerRadius, innerRadius, u1, v);
         }
         glEnd();
     }

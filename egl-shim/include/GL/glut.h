@@ -116,9 +116,22 @@ int  glutCreateMenu(void (*func)(int value)); /* stub, returns 0 */
 void glutAddMenuEntry(const char *label, int value); /* stub */
 void glutAttachMenu(int button);                     /* stub */
 
-/* --- Wireframe geometry helpers used by some samples --------------------- */
+/* --- Geometry helpers used by some samples --------------------------------
+ * Wire and solid variants, modelled on classic GLUT / freeglut geometry.
+ * Sphere and cone go through GLU quadrics (so the shim links GLU);
+ * cube and torus are tessellated directly. For the torus, innerRadius
+ * is the tube radius and outerRadius the centreline radius (the
+ * freeglut convention). */
 void glutWireCube(GLdouble size);
+void glutSolidCube(GLdouble size);
 void glutWireSphere(GLdouble radius, GLint slices, GLint stacks);
+void glutSolidSphere(GLdouble radius, GLint slices, GLint stacks);
+void glutWireCone(GLdouble base, GLdouble height, GLint slices, GLint stacks);
+void glutSolidCone(GLdouble base, GLdouble height, GLint slices, GLint stacks);
+void glutWireTorus(GLdouble innerRadius, GLdouble outerRadius,
+                   GLint nsides, GLint rings);
+void glutSolidTorus(GLdouble innerRadius, GLdouble outerRadius,
+                    GLint nsides, GLint rings);
 
 #ifdef __cplusplus
 }
