@@ -89,7 +89,7 @@ ix68k ゲスト（68030、Mesa 21.3.7 softpipe、スワップ約288MB）で
 `planet` はすべて正しく描画でき、`cube` は Ubuntu の基準画像と
 ピクセル完全一致でした。詳細・実行時間・注意点（特に、コンテキスト
 作成で pix68k がリセットするため、pix68k はビルド専用であること）は
-[docs/netbsd-egl.md](docs/netbsd-egl.md) にあります。
+[docs/netbsd-egl.ja.md](docs/netbsd-egl.ja.md) にあります。
 
 ## サンプル一覧
 
