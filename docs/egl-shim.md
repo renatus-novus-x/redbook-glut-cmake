@@ -79,7 +79,8 @@ cmake --build build-egl
 
 `REDBOOK_EGL_SHIM` defaults to **OFF** and only *adds* `<sample>_egl`
 targets (sample list in `REDBOOK_EGL_SHIM_SAMPLES`, default
-`hello;lines;smooth;cube;planet`). The normal 56 targets are untouched;
+`hello;lines;smooth;cube;planet;alpha;checker;colormat;light;material;model`).
+The normal 56 targets are untouched;
 a default configure/build was re-verified after adding the option
 (56/56 build, no `_egl` targets).
 
@@ -107,6 +108,25 @@ orientation and proportions. One real difference was found and fixed
 during verification: an early version of `glutWireSphere()` used a +Y
 polar axis (globe-style grid), while GLU — and therefore the reference
 screenshot — uses +Z; the shim now matches GLU.
+
+Second batch (added 2026-12-03, same VM environment; the lighting
+samples exercise the new `glutSolidSphere()` helper):
+
+| sample | size | non-bg pixels | colours | result |
+|---|---|---|---|---|
+| alpha    | 200×200 | 17,068 (42.67%) | 4 | Two alpha-blended triangles — yellow (left), cyan (right), brighter overlap where they blend — matching the sample's drawing. |
+| checker  | 250×250 | 9,476 (15.16%) | 2 | Two checkerboard-textured quads in perspective (flat front plane, receding side plane), texture filtering on. |
+| colormat | 500×500 | 85,784 (34.31%) | 247 | Lit sphere via `glutSolidSphere`, colour-material tracking with the initial grey diffuse colour. |
+| light    | 500×500 | 85,784 (34.31%) | 247 | Lit sphere via `glutSolidSphere` with a white specular highlight. Same view geometry as colormat (hence identical counts) but a different image. |
+| material | 600×450 | 91,776 (33.99%) | 15,270 | The 3×4 grid of spheres with different material parameters on the dark teal clear colour — the richest image of the set, confirming per-material lighting. |
+| model    | 500×500 | 1,601 (0.64%) | 2 | One solid outline triangle plus its three line-stippled copies under translation, scaling and rotation (modelling transforms). |
+
+All six match their Ubuntu window screenshots in content, colours
+and proportions. Images are in `docs/screenshots/egl-shim/`
+(`alpha.png`, `checker.png`, `colormat.png`, `light.png`,
+`material.png`, `model.png`). The NetBSD run of this batch has not
+been done yet; it is expected to follow the first batch's route
+(build on pix68k, run on ix68k).
 
 ## NetBSD/x68k field verification (2026-12-02 – 2026-12-03)
 

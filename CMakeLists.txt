@@ -97,7 +97,7 @@ endforeach()
 # shim header. See docs/egl-shim.md.
 option(REDBOOK_EGL_SHIM
   "Also build <sample>_egl targets against the EGL offscreen GLUT shim" OFF)
-set(REDBOOK_EGL_SHIM_SAMPLES "hello;lines;smooth;cube;planet" CACHE STRING
+set(REDBOOK_EGL_SHIM_SAMPLES "hello;lines;smooth;cube;planet;alpha;checker;colormat;light;material;model" CACHE STRING
   "Samples to build with the EGL shim when REDBOOK_EGL_SHIM is ON")
 
 if(REDBOOK_EGL_SHIM)
