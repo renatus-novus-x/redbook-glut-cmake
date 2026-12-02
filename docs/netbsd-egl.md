@@ -1,5 +1,7 @@
 # NetBSD/x68k — EGL offscreen field verification
 
+[日本語](netbsd-egl.ja.md)
+
 Verification dates: 2026-12-02 – 2026-12-03 (JST)
 Samples: first batch — `hello`, `lines`, `smooth`, `cube`, `planet`
 (unmodified sources, built against the [EGL shim](egl-shim.md))
@@ -85,6 +87,31 @@ Per-sample notes:
 * **cube** — wireframe cube, **zero differing pixels**.
 * **planet** — wireframe sun and planet reproduced; differences are
   within sphere wireframe rasterisation.
+
+### Renders
+
+The images below are the actual output rendered on NetBSD/x68k
+(ix68k guest, Mesa softpipe), one per sample.
+
+**hello** — rendered on NetBSD/x68k
+
+![hello — NetBSD/x68k render](screenshots/netbsd-egl/hello.png)
+
+**lines** — rendered on NetBSD/x68k
+
+![lines — NetBSD/x68k render](screenshots/netbsd-egl/lines.png)
+
+**smooth** — rendered on NetBSD/x68k
+
+![smooth — NetBSD/x68k render](screenshots/netbsd-egl/smooth.png)
+
+**cube** — rendered on NetBSD/x68k
+
+![cube — NetBSD/x68k render](screenshots/netbsd-egl/cube.png)
+
+**planet** — rendered on NetBSD/x68k
+
+![planet — NetBSD/x68k render](screenshots/netbsd-egl/planet.png)
 
 ## Notes and cautions
 
