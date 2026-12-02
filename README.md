@@ -74,6 +74,23 @@ Build a subset only:
 cmake -S . -B build -DREDBOOK_SAMPLES_FILTER="hello;lines;cube;planet"
 ```
 
+## NetBSD/x68k: EGL offscreen rendering (verified)
+
+The windowed path is blocked on NetBSD/x68k: the `X68k` X server has
+no GLX extension, so no GLUT implementation can open a window there.
+Instead, the lighter samples are rendered **offscreen through EGL**
+(surfaceless platform + pbuffer) using a minimal GLUT shim
+([egl-shim/](egl-shim/), design in
+[docs/egl-shim.md](docs/egl-shim.md)) that runs one frame and writes
+it out as an image. The sample sources are used unchanged.
+
+Verified on an ix68k guest (68030, Mesa 21.3.7 softpipe, ≈288 MB
+swap): the first batch — `hello`, `lines`, `smooth`, `cube`,
+`planet` — all render correctly, `cube` pixel-identical to the
+Ubuntu reference. Details, timings and cautions (notably: context
+creation resets pix68k, so pix68k is a build host only) are in
+[docs/netbsd-egl.md](docs/netbsd-egl.md).
+
 ## Sample list
 
 See [docs/samples.md](docs/samples.md) for all 56 samples with a

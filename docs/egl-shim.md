@@ -101,6 +101,15 @@ during verification: an early version of `glutWireSphere()` used a +Y
 polar axis (globe-style grid), while GLU — and therefore the reference
 screenshot — uses +Z; the shim now matches GLU.
 
+## NetBSD/x68k field verification (2026-12-02 – 2026-12-03)
+
+The first batch was also run on real NetBSD/x68k: built inside the
+pix68k guest, executed on an ix68k guest (68030, 12 MB RAM + ≈288 MB
+swap, Mesa 21.3.7 softpipe). **All five samples passed** — exit code 0,
+output matching the VM reference images above (cube pixel-identical;
+the rest within rasterisation rounding). Full environment, timings
+and per-sample numbers: [docs/netbsd-egl.md](netbsd-egl.md).
+
 ## Building on pix68k for NetBSD/x68k
 
 Final NetBSD binaries are built inside the pix68k guest (68060, 128 MB)

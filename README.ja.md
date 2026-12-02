@@ -74,6 +74,23 @@ cmake --build build --config Release
 cmake -S . -B build -DREDBOOK_SAMPLES_FILTER="hello;lines;cube;planet"
 ```
 
+## NetBSD/x68k：EGL オフスクリーン描画（検証済み）
+
+NetBSD/x68k では窓を開く経路が使えません。X サーバ `X68k` に GLX
+拡張が無く、どの GLUT 実装でも窓を開けないためです。代わりに、
+軽いサンプルを **EGL 経由のオフスクリーン描画**（surfaceless
+プラットフォーム＋pbuffer）で描きます。受け台は最小の GLUT シム
+（[egl-shim/](egl-shim/)、設計は
+[docs/egl-shim.md](docs/egl-shim.md)）で、1フレームだけ描いて
+画像として書き出します。サンプル本体は無改造です。
+
+ix68k ゲスト（68030、Mesa 21.3.7 softpipe、スワップ約288MB）で
+検証済みです。第一陣の `hello`、`lines`、`smooth`、`cube`、
+`planet` はすべて正しく描画でき、`cube` は Ubuntu の基準画像と
+ピクセル完全一致でした。詳細・実行時間・注意点（特に、コンテキスト
+作成で pix68k がリセットするため、pix68k はビルド専用であること）は
+[docs/netbsd-egl.md](docs/netbsd-egl.md) にあります。
+
 ## サンプル一覧
 
 全56本の分類と NetBSD/x68k 候補の印は
