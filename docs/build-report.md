@@ -1,5 +1,7 @@
 # Build & screenshot report — 2026-12-02
 
+English | [日本語](build-report.ja.md)
+
 All 56 samples from the official Red Book (OpenGL Programming Guide 1.1)
 archive. Sources are fetched at configure time (SHA-256 verified) and
 patched with `patches/`; see README for the scaffolding design.

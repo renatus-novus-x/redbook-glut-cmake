@@ -1,6 +1,6 @@
 # NetBSD/x68k — EGL offscreen field verification
 
-[日本語](netbsd-egl.ja.md)
+English | [日本語](netbsd-egl.ja.md)
 
 Verification dates: 2026-12-02 – 2026-12-03 (JST)
 Samples: first batch — `hello`, `lines`, `smooth`, `cube`, `planet`

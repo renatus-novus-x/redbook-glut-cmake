@@ -1,10 +1,10 @@
 # NetBSD/x68k — EGL オフスクリーン実地検証
 
-[English](netbsd-egl.md)
+[English](netbsd-egl.md) | 日本語
 
 検証日: 2026-12-02〜2026-12-03 (JST)
 サンプル: 第一陣 — `hello`、`lines`、`smooth`、`cube`、`planet`
-（無改造のソースを [EGL シム](egl-shim.md) に対してビルド）
+（無改造のソースを [EGL シム](egl-shim.ja.md) に対してビルド）
 
 ## 結論
 

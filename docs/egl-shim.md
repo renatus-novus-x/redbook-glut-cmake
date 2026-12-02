@@ -1,5 +1,7 @@
 # EGL offscreen GLUT shim — design and VM verification
 
+English | [日本語](egl-shim.ja.md)
+
 ## Why this exists
 
 On NetBSD/x68k the X server (`X68k`) has no GLX extension, so no GLUT

@@ -1,5 +1,7 @@
 # Sample list (56 programs)
 
+English | [日本語](samples.ja.md)
+
 Classified by scanning the upstream sources (feature macros / GLU entry points used).
 ★ = NetBSD/x68k candidate: basic fixed-function drawing only — no accumulation buffer,
 texture, stencil, tessellation, NURBS or picking — and small enough for Mesa software
