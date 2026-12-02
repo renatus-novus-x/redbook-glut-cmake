@@ -1,51 +1,51 @@
 # redbook-glut-cmake
 
-[日本語](README.ja.md)
+[English](README.en.md) | 日本語
 
-CMake scaffolding to build the GLUT sample programs from the
-*OpenGL Programming Guide* (the "Red Book", Version 1.1) on
-Windows, macOS and Ubuntu — and, as the final goal, to try the lighter
-samples on NetBSD/x68k with Mesa software rendering.
+『OpenGL Programming Guide』（いわゆる「赤本」、Version 1.1）の
+GLUT サンプル群を、Windows / macOS / Ubuntu で CMake ビルドできる
+ようにするための足場です。最終目標は、軽いサンプルを選んで
+NetBSD/x68k 上の Mesa（ソフトウェア描画）で試すことです。
 
-## What is (and is not) in this repository
+## このリポジトリに入っているもの／いないもの
 
-This repository contains **only the scaffolding**: `CMakeLists.txt`,
-the fetch logic, and small patches under `patches/`.
-The sample sources themselves are **not** stored here. At configure
-time CMake downloads them from the official archive, verifies a
-pinned SHA-256, and applies the patches.
+入っているのは**足場だけ**です：`CMakeLists.txt`、取得ロジック、
+`patches/` 以下の小さなパッチ。
+サンプル本体のソースは**置いていません**。CMake の構成時に公式
+アーカイブからダウンロードし、固定した SHA-256 で照合してから
+パッチを当てます。
 
-- Upstream: SGI's official sample archive for the OpenGL 1.1
-  Programming Guide (1997), 56 C programs plus `jitter.h`
+- 取得元：SGI 公式の OpenGL 1.1 版 Programming Guide 用サンプル
+  アーカイブ（1997年、C プログラム 56 本＋`jitter.h`）
   - <https://www.opengl.org/archives/resources/code/samples/redbook/>
-  - Archive: `redbook.zip`, 2,649,715 bytes,
+  - アーカイブ：`redbook.zip`、2,649,715 バイト、
     SHA-256 `67823eb26d10ff3d0a8cea0e0bdbc463e0acaf310a6c56e5b89c0967045c1174`
 
-## GLUT implementation per platform
+## プラットフォーム別の GLUT 実装
 
-| Platform | GLUT |
+| プラットフォーム | GLUT |
 |---|---|
-| macOS | Apple GLUT framework |
-| Windows | freeglut (via vcpkg) |
-| Ubuntu | freeglut (`freeglut3-dev`) |
-| NetBSD | freeglut (pkgsrc `graphics/freeglut`, planned) |
+| macOS | Apple GLUT フレームワーク |
+| Windows | freeglut（vcpkg 経由） |
+| Ubuntu | freeglut（`freeglut3-dev`） |
+| NetBSD | freeglut（pkgsrc `graphics/freeglut`、予定） |
 
-## Patches
+## パッチ
 
-| Patch | What it does |
+| パッチ | 内容 |
 |---|---|
-| `0001-glut-include-apple-compat.patch` | All 56 files: include `<GLUT/glut.h>` on Apple platforms, `<GL/glut.h>` elsewhere. |
-| `0002-glu-callback-function-pointer-cast.patch` | `tess`, `tesswind`, `surface`, `trim`, `quadric`: cast callbacks passed to a project-local `RBGLUfuncptr` typedef (Mesa GLU's `_GLUfuncptr` is not provided by the Apple or Windows SDK GLU headers) — cast callbacks passed to `gluTessCallback` / `gluNurbsCallback` / `gluQuadricCallback` (including `glVertex3dv`) to `_GLUfuncptr`. Silences incompatible-pointer warnings and is required by stricter compilers. |
+| `0001-glut-include-apple-compat.patch` | 全56本：Apple では `<GLUT/glut.h>`、それ以外では `<GL/glut.h>` をインクルードするよう分岐。 |
+| `0002-glu-callback-function-pointer-cast.patch` | `tess`、`tesswind`、`surface`、`trim`、`quadric`：`gluTessCallback` / `gluNurbsCallback` / `gluQuadricCallback` へ渡すコールバック（`glVertex3dv` を含む）をプロジェクト独自の `RBGLUfuncptr` 型へキャスト（Mesa GLU の `_GLUfuncptr` は Apple／Windows SDK の GLU ヘッダには無いため）。関数ポインタ型の不一致警告を消し、厳しいコンパイラでも通るようにする。 |
 
-| `0003-varray-include-stdlib.patch` | `varray`: add the missing `#include <stdlib.h>` for its `exit()` call. Modern Clang (macOS) rejects the implicit declaration. |
+| `0003-varray-include-stdlib.patch` | `varray`：`exit()` を使うのに欠けていた `#include <stdlib.h>` を追加。最近の Clang（macOS）では暗黙宣言がエラーになる。 |
 
-Nothing else needs patching: this distribution already replaces
-`M_PI` with its own constant, avoids `near`/`far` as identifiers, has
-no `aux` dependency and reads no data files.
+それ以外のパッチは不要でした。この配布物は `M_PI` を独自定数へ
+置換済み、`near`/`far` の識別子問題も回避済みで、`aux` 依存も
+データファイル読み込みもありません。
 
-## Build
+## ビルド
 
-Ubuntu:
+Ubuntu：
 
 ```sh
 sudo apt install freeglut3-dev libglu1-mesa-dev libgl1-mesa-dev
@@ -53,14 +53,14 @@ cmake -S . -B build
 cmake --build build -j
 ```
 
-macOS (Apple GLUT, nothing to install):
+macOS（Apple GLUT、導入物なし）：
 
 ```sh
 cmake -S . -B build
 cmake --build build -j
 ```
 
-Windows (freeglut from vcpkg):
+Windows（vcpkg の freeglut）：
 
 ```powershell
 vcpkg install freeglut:x64-windows
@@ -68,32 +68,32 @@ cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts
 cmake --build build --config Release
 ```
 
-Build a subset only:
+一部だけビルドする場合：
 
 ```sh
 cmake -S . -B build -DREDBOOK_SAMPLES_FILTER="hello;lines;cube;planet"
 ```
 
-## NetBSD/x68k: EGL offscreen rendering (verified)
+## NetBSD/x68k：EGL オフスクリーン描画（検証済み）
 
-The windowed path is blocked on NetBSD/x68k: the `X68k` X server has
-no GLX extension, so no GLUT implementation can open a window there.
-Instead, the lighter samples are rendered **offscreen through EGL**
-(surfaceless platform + pbuffer) using a minimal GLUT shim
-([egl-shim/](egl-shim/), design in
-[docs/egl-shim.md](docs/egl-shim.md)) that runs one frame and writes
-it out as an image. The sample sources are used unchanged.
+NetBSD/x68k では窓を開く経路が使えません。X サーバ `X68k` に GLX
+拡張が無く、どの GLUT 実装でも窓を開けないためです。代わりに、
+軽いサンプルを **EGL 経由のオフスクリーン描画**（surfaceless
+プラットフォーム＋pbuffer）で描きます。受け台は最小の GLUT シム
+（[egl-shim/](egl-shim/)、設計は
+[docs/egl-shim.ja.md](docs/egl-shim.ja.md)）で、1フレームだけ描いて
+画像として書き出します。サンプル本体は無改造です。
 
-Verified on an ix68k guest (68030, Mesa 21.3.7 softpipe, ≈288 MB
-swap): the first batch — `hello`, `lines`, `smooth`, `cube`,
-`planet` — all render correctly, `cube` pixel-identical to the
-Ubuntu reference. Details, timings and cautions (notably: context
-creation resets pix68k, so pix68k is a build host only) are in
-[docs/netbsd-egl.md](docs/netbsd-egl.md).
+ix68k ゲスト（68030、Mesa 21.3.7 softpipe、スワップ約288MB）で
+検証済みです。第一陣の `hello`、`lines`、`smooth`、`cube`、
+`planet` はすべて正しく描画でき、`cube` は Ubuntu の基準画像と
+ピクセル完全一致でした。詳細・実行時間・注意点（特に、コンテキスト
+作成で pix68k がリセットするため、pix68k はビルド専用であること）は
+[docs/netbsd-egl.ja.md](docs/netbsd-egl.ja.md) にあります。
 
-## Sample list
+## サンプル一覧
 
-See [docs/samples.md](docs/samples.md) for all 56 samples with a
-feature classification and the ones marked as NetBSD/x68k candidates.
-The VM (Ubuntu) verification result is in
-[docs/build-report.md](docs/build-report.md).
+全56本の分類と NetBSD/x68k 候補の印は
+[docs/samples.ja.md](docs/samples.ja.md) を参照してください。
+Muse VM（Ubuntu）での検証結果は
+[docs/build-report.ja.md](docs/build-report.ja.md) にあります。
