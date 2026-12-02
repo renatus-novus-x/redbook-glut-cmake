@@ -1,0 +1,439 @@
+/*
+ * glut_shim.c - minimal GLUT replacement that renders ONE frame offscreen
+ * through EGL and writes it to a PPM file. See docs/egl-shim.md.
+ *
+ * Why: on NetBSD/x68k the X server has no GLX, so no GLUT implementation
+ * can open a window there. EGL with the surfaceless platform and a pbuffer
+ * surface works, however, so this shim lets windowless Red Book samples
+ * draw into a pbuffer and exports the result as an image instead.
+ *
+ * Behaviour:
+ *   - glutCreateWindow() sets up EGL (platform display, config, OpenGL
+ *     context, pbuffer of the glutInitWindowSize() size).
+ *   - glutMainLoop() runs reshape (if registered) and display exactly
+ *     once, reads the front buffer back with glReadPixels, writes a
+ *     binary PPM (P6) and returns. Input/idle callbacks are accepted and
+ *     never invoked; glutPostRedisplay() is a no-op; glutSwapBuffers()
+ *     swaps only when GLUT_DOUBLE was requested.
+ *
+ * Output file: environment variable RB_SHIM_OUT, else "<title>.ppm"
+ * (directory components of the title are stripped, so passing argv[0]
+ * as the title is safe).
+ *
+ * Portability rules (the same binary is later built on NetBSD):
+ *   - C99 only, no glibc extensions, no Linux-only headers.
+ *   - EGL 1.4 core API only, plus eglGetProcAddress() lookups for
+ *     eglGetPlatformDisplay / eglGetPlatformDisplayEXT so that EGL 1.4
+ *     implementations (such as the Mesa 21.3.7 in NetBSD's base system)
+ *     work unchanged.
+ *   - Link with -lEGL -lGL (GLU comes from the sample's own use of GLU
+ *     entry points, as with the normal build).
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+
+#include <GL/glut.h> /* this shim's header (include path puts it first) */
+
+#include <EGL/egl.h>
+
+/* EGL_PLATFORM_SURFACELESS_MESA, from <EGL/eglext.h>. Defined locally so
+ * this file does not depend on eglext.h being present. */
+#ifndef RB_EGL_PLATFORM_SURFACELESS_MESA
+#define RB_EGL_PLATFORM_SURFACELESS_MESA 0x31DD
+#endif
+
+typedef EGLDisplay (*RBGetPlatformDisplayProc)(EGLenum platform,
+                                               void *native_display,
+                                               const EGLint *attrib_list);
+
+/* ------------------------------------------------------------------ state */
+
+static unsigned int rb_display_mode = GLUT_SINGLE | GLUT_RGB;
+static int rb_win_width  = 300; /* GLUT's usual default */
+static int rb_win_height = 300;
+static char rb_title[256] = "redbook";
+
+static void (*rb_display_cb)(void) = NULL;
+static void (*rb_reshape_cb)(int, int) = NULL;
+static void (*rb_keyboard_cb)(unsigned char, int, int) = NULL;
+static void (*rb_special_cb)(int, int, int) = NULL;
+static void (*rb_mouse_cb)(int, int, int, int) = NULL;
+static void (*rb_idle_cb)(void) = NULL;
+
+static EGLDisplay rb_dpy = EGL_NO_DISPLAY;
+static EGLConfig  rb_config = NULL;
+static EGLContext rb_ctx = EGL_NO_CONTEXT;
+static EGLSurface rb_surf = EGL_NO_SURFACE;
+static int rb_context_ready = 0;
+
+static void rb_warn_ignored(const char *what)
+{
+    fprintf(stderr, "glut-shim: ignoring unsupported display-mode request: %s\n",
+            what);
+}
+
+/* ------------------------------------------------------- EGL initialisation */
+
+static EGLDisplay rb_get_display(void)
+{
+    /* Preferred: surfaceless platform display (no window system at all).
+     * eglGetPlatformDisplay is EGL 1.5; the EXT variant is exposed by
+     * Mesa (including the Mesa in NetBSD's base system) through
+     * eglGetProcAddress, so look both up dynamically. */
+    static const char *names[2] = { "eglGetPlatformDisplay",
+                                    "eglGetPlatformDisplayEXT" };
+    int i;
+    for (i = 0; i < 2; i++) {
+        RBGetPlatformDisplayProc fn =
+            (RBGetPlatformDisplayProc)eglGetProcAddress(names[i]);
+        if (fn != NULL) {
+            EGLDisplay dpy = fn((EGLenum)RB_EGL_PLATFORM_SURFACELESS_MESA,
+                                NULL, NULL);
+            if (dpy != EGL_NO_DISPLAY)
+                return dpy;
+        }
+    }
+    /* Fallback: default display. On Mesa this honours the EGL_PLATFORM
+     * environment variable (e.g. EGL_PLATFORM=surfaceless). */
+    return eglGetDisplay(EGL_DEFAULT_DISPLAY);
+}
+
+static int rb_egl_setup(void)
+{
+    EGLint major = 0, minor = 0;
+    EGLint num_config = 0;
+    EGLint attribs[32];
+    int n = 0;
+
+    rb_dpy = rb_get_display();
+    if (rb_dpy == EGL_NO_DISPLAY) {
+        fprintf(stderr, "glut-shim: no EGL display available\n");
+        return 0;
+    }
+    if (!eglInitialize(rb_dpy, &major, &minor)) {
+        fprintf(stderr, "glut-shim: eglInitialize failed (0x%x)\n",
+                (unsigned)eglGetError());
+        return 0;
+    }
+    fprintf(stderr, "glut-shim: EGL %d.%d, vendor: %s\n",
+            (int)major, (int)minor, eglQueryString(rb_dpy, EGL_VENDOR));
+
+    if (rb_display_mode & GLUT_INDEX)
+        rb_warn_ignored("GLUT_INDEX (color-index rendering)");
+    if (rb_display_mode & GLUT_ACCUM)
+        rb_warn_ignored("GLUT_ACCUM (EGL/Mesa exposes no accumulation buffer)");
+    if (rb_display_mode & GLUT_MULTISAMPLE)
+        rb_warn_ignored("GLUT_MULTISAMPLE");
+    if (rb_display_mode & GLUT_STEREO)
+        rb_warn_ignored("GLUT_STEREO");
+
+    attribs[n++] = EGL_SURFACE_TYPE;    attribs[n++] = EGL_PBUFFER_BIT;
+    attribs[n++] = EGL_RENDERABLE_TYPE; attribs[n++] = EGL_OPENGL_BIT;
+    attribs[n++] = EGL_RED_SIZE;        attribs[n++] = 8;
+    attribs[n++] = EGL_GREEN_SIZE;      attribs[n++] = 8;
+    attribs[n++] = EGL_BLUE_SIZE;       attribs[n++] = 8;
+    if (rb_display_mode & GLUT_ALPHA) {
+        attribs[n++] = EGL_ALPHA_SIZE;  attribs[n++] = 8;
+    }
+    if (rb_display_mode & GLUT_DEPTH) {
+        attribs[n++] = EGL_DEPTH_SIZE;  attribs[n++] = 24;
+    }
+    if (rb_display_mode & GLUT_STENCIL) {
+        attribs[n++] = EGL_STENCIL_SIZE; attribs[n++] = 8;
+    }
+    attribs[n++] = EGL_NONE;
+
+    if (!eglChooseConfig(rb_dpy, attribs, &rb_config, 1, &num_config) ||
+        num_config < 1) {
+        /* Relax: drop depth/stencil/alpha requirements and retry once. */
+        EGLint relaxed[16];
+        int m = 0;
+        fprintf(stderr,
+                "glut-shim: no exact EGL config; retrying with RGB only\n");
+        relaxed[m++] = EGL_SURFACE_TYPE;    relaxed[m++] = EGL_PBUFFER_BIT;
+        relaxed[m++] = EGL_RENDERABLE_TYPE; relaxed[m++] = EGL_OPENGL_BIT;
+        relaxed[m++] = EGL_RED_SIZE;        relaxed[m++] = 1;
+        relaxed[m++] = EGL_GREEN_SIZE;      relaxed[m++] = 1;
+        relaxed[m++] = EGL_BLUE_SIZE;       relaxed[m++] = 1;
+        relaxed[m++] = EGL_NONE;
+        if (!eglChooseConfig(rb_dpy, relaxed, &rb_config, 1, &num_config) ||
+            num_config < 1) {
+            fprintf(stderr, "glut-shim: eglChooseConfig failed (0x%x)\n",
+                    (unsigned)eglGetError());
+            return 0;
+        }
+    }
+
+    if (!eglBindAPI(EGL_OPENGL_API)) {
+        fprintf(stderr, "glut-shim: eglBindAPI(EGL_OPENGL_API) failed\n");
+        return 0;
+    }
+    rb_ctx = eglCreateContext(rb_dpy, rb_config, EGL_NO_CONTEXT, NULL);
+    if (rb_ctx == EGL_NO_CONTEXT) {
+        fprintf(stderr, "glut-shim: eglCreateContext failed (0x%x)\n",
+                (unsigned)eglGetError());
+        return 0;
+    }
+
+    {
+        EGLint surf_attribs[5];
+        surf_attribs[0] = EGL_WIDTH;  surf_attribs[1] = rb_win_width;
+        surf_attribs[2] = EGL_HEIGHT; surf_attribs[3] = rb_win_height;
+        surf_attribs[4] = EGL_NONE;
+        rb_surf = eglCreatePbufferSurface(rb_dpy, rb_config, surf_attribs);
+    }
+    if (rb_surf == EGL_NO_SURFACE) {
+        fprintf(stderr, "glut-shim: eglCreatePbufferSurface failed (0x%x)\n",
+                (unsigned)eglGetError());
+        return 0;
+    }
+    if (!eglMakeCurrent(rb_dpy, rb_surf, rb_surf, rb_ctx)) {
+        fprintf(stderr, "glut-shim: eglMakeCurrent failed (0x%x)\n",
+                (unsigned)eglGetError());
+        return 0;
+    }
+    fprintf(stderr, "glut-shim: renderer: %s\n",
+            (const char *)glGetString(GL_RENDERER));
+    rb_context_ready = 1;
+    return 1;
+}
+
+/* ------------------------------------------------------------ PPM output */
+
+static const char *rb_output_path(void)
+{
+    static char path[512];
+    const char *env = getenv("RB_SHIM_OUT");
+    const char *base;
+    if (env != NULL && env[0] != '\0')
+        return env;
+    base = strrchr(rb_title, '/');
+    base = (base != NULL) ? base + 1 : rb_title;
+    if (base[0] == '\0')
+        base = "redbook";
+    snprintf(path, sizeof(path), "%s.ppm", base);
+    return path;
+}
+
+static int rb_write_ppm(void)
+{
+    const char *path = rb_output_path();
+    unsigned char *pixels;
+    FILE *fp;
+    int y;
+
+    pixels = (unsigned char *)malloc((size_t)rb_win_width * rb_win_height * 3);
+    if (pixels == NULL) {
+        fprintf(stderr, "glut-shim: out of memory reading pixels\n");
+        return 0;
+    }
+    glFinish();
+    glReadBuffer(GL_FRONT);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, rb_win_width, rb_win_height,
+                 GL_RGB, GL_UNSIGNED_BYTE, pixels);
+    if (glGetError() != GL_NO_ERROR) {
+        fprintf(stderr, "glut-shim: glReadPixels failed\n");
+        free(pixels);
+        return 0;
+    }
+    fp = fopen(path, "wb");
+    if (fp == NULL) {
+        fprintf(stderr, "glut-shim: cannot open %s for writing\n", path);
+        free(pixels);
+        return 0;
+    }
+    fprintf(fp, "P6\n%d %d\n255\n", rb_win_width, rb_win_height);
+    /* GL's origin is bottom-left; PPM is top-left: flip vertically. */
+    for (y = rb_win_height - 1; y >= 0; y--)
+        fwrite(pixels + (size_t)y * rb_win_width * 3, 1,
+               (size_t)rb_win_width * 3, fp);
+    fclose(fp);
+    free(pixels);
+    fprintf(stderr, "glut-shim: wrote %s (%dx%d)\n",
+            path, rb_win_width, rb_win_height);
+    return 1;
+}
+
+/* ------------------------------------------------------------- GLUT entry */
+
+void glutInit(int *argcp, char **argv)
+{
+    (void)argcp; /* command-line parsing is not emulated */
+    (void)argv;
+}
+
+void glutInitDisplayMode(unsigned int mode)
+{
+    rb_display_mode = mode;
+}
+
+void glutInitWindowSize(int width, int height)
+{
+    if (width > 0)  rb_win_width = width;
+    if (height > 0) rb_win_height = height;
+}
+
+void glutInitWindowPosition(int x, int y)
+{
+    (void)x; (void)y; /* no window to position */
+}
+
+int glutCreateWindow(const char *title)
+{
+    if (title != NULL) {
+        strncpy(rb_title, title, sizeof(rb_title) - 1);
+        rb_title[sizeof(rb_title) - 1] = '\0';
+    }
+    if (!rb_egl_setup()) {
+        fprintf(stderr, "glut-shim: EGL setup failed; aborting\n");
+        exit(1);
+    }
+    return 1;
+}
+
+void glutDisplayFunc(void (*func)(void))            { rb_display_cb = func; }
+void glutReshapeFunc(void (*func)(int, int))        { rb_reshape_cb = func; }
+void glutKeyboardFunc(void (*func)(unsigned char, int, int))
+{
+    rb_keyboard_cb = func;
+}
+void glutSpecialFunc(void (*func)(int, int, int))   { rb_special_cb = func; }
+void glutMouseFunc(void (*func)(int, int, int, int)) { rb_mouse_cb = func; }
+void glutMotionFunc(void (*func)(int, int))         { (void)func; }
+void glutPassiveMotionFunc(void (*func)(int, int))  { (void)func; }
+void glutIdleFunc(void (*func)(void))               { rb_idle_cb = func; }
+
+void glutPostRedisplay(void)
+{
+    /* One-shot rendering: a redisplay request has no effect. */
+}
+
+void glutSwapBuffers(void)
+{
+    if (!rb_context_ready)
+        return;
+    if (rb_display_mode & GLUT_DOUBLE)
+        eglSwapBuffers(rb_dpy, rb_surf);
+    else
+        glFlush();
+}
+
+void glutMainLoop(void)
+{
+    if (!rb_context_ready) {
+        fprintf(stderr, "glut-shim: glutMainLoop before glutCreateWindow\n");
+        exit(1);
+    }
+    if (rb_reshape_cb != NULL)
+        rb_reshape_cb(rb_win_width, rb_win_height);
+    if (rb_display_cb != NULL)
+        rb_display_cb();
+    if (!rb_write_ppm())
+        exit(1);
+    /* Real GLUT never returns; the shim returns so main() can exit 0. */
+}
+
+int glutGet(GLenum query)
+{
+    switch (query) {
+    case GLUT_WINDOW_WIDTH:  return rb_win_width;
+    case GLUT_WINDOW_HEIGHT: return rb_win_height;
+    case GLUT_WINDOW_X:      return 0;
+    case GLUT_WINDOW_Y:      return 0;
+    default:                 return 0;
+    }
+}
+
+void glutSetWindowTitle(const char *title)
+{
+    if (title != NULL) {
+        strncpy(rb_title, title, sizeof(rb_title) - 1);
+        rb_title[sizeof(rb_title) - 1] = '\0';
+    }
+}
+
+int glutCreateMenu(void (*func)(int)) { (void)func; return 0; }
+void glutAddMenuEntry(const char *label, int value)
+{
+    (void)label; (void)value;
+}
+void glutAttachMenu(int button) { (void)button; }
+
+/* Suppress "defined but not used" for callbacks we only store. */
+static void rb_keep_refs(void)
+{
+    (void)rb_keyboard_cb; (void)rb_special_cb;
+    (void)rb_mouse_cb;    (void)rb_idle_cb;
+    (void)rb_keep_refs;
+}
+
+/* ------------------------------------------------------- wireframe helpers */
+
+/* Same geometry as classic GLUT's glutWireCube: 6 faces, each a line loop. */
+void glutWireCube(GLdouble size)
+{
+    static const GLfloat v[8][3] = {
+        {-0.5f, -0.5f, -0.5f}, { 0.5f, -0.5f, -0.5f},
+        { 0.5f,  0.5f, -0.5f}, {-0.5f,  0.5f, -0.5f},
+        {-0.5f, -0.5f,  0.5f}, { 0.5f, -0.5f,  0.5f},
+        { 0.5f,  0.5f,  0.5f}, {-0.5f,  0.5f,  0.5f}
+    };
+    static const int faces[6][4] = {
+        {0, 1, 2, 3}, {4, 7, 6, 5}, {0, 4, 5, 1},
+        {1, 5, 6, 2}, {2, 6, 7, 3}, {3, 7, 4, 0}
+    };
+    int f, i;
+    glPushMatrix();
+    glScaled(size, size, size);
+    for (f = 0; f < 6; f++) {
+        glBegin(GL_LINE_LOOP);
+        for (i = 0; i < 4; i++)
+            glVertex3fv(v[faces[f][i]]);
+        glEnd();
+    }
+    glPopMatrix();
+}
+
+/* Wire sphere drawn the way GLU's GLU_LINE quadric style looks: one line
+ * loop per latitude (stack) and one line strip per longitude (slice).
+ * Like gluSphere, the polar axis is +Z, so a sphere viewed from the front
+ * shows concentric latitude rings and radial longitude lines.
+ * Implemented directly on GL so the shim needs no GLU quadric state. */
+void glutWireSphere(GLdouble radius, GLint slices, GLint stacks)
+{
+    const double pi = 3.14159265358979323846;
+    GLint i, j;
+
+    if (slices < 2) slices = 2;
+    if (stacks < 2) stacks = 2;
+
+    /* Latitudes (skip the poles, where the circle degenerates). */
+    for (j = 1; j < stacks; j++) {
+        double phi = -pi / 2.0 + pi * (double)j / (double)stacks;
+        double z = radius * sin(phi);
+        double r = radius * cos(phi);
+        glBegin(GL_LINE_LOOP);
+        for (i = 0; i < slices; i++) {
+            double theta = 2.0 * pi * (double)i / (double)slices;
+            glVertex3d(r * cos(theta), r * sin(theta), z);
+        }
+        glEnd();
+    }
+    /* Longitudes, pole to pole. */
+    for (i = 0; i < slices; i++) {
+        double theta = 2.0 * pi * (double)i / (double)slices;
+        double ct = cos(theta), st = sin(theta);
+        glBegin(GL_LINE_STRIP);
+        for (j = 0; j <= stacks; j++) {
+            double phi = -pi / 2.0 + pi * (double)j / (double)stacks;
+            glVertex3d(radius * cos(phi) * ct,
+                       radius * cos(phi) * st,
+                       radius * sin(phi));
+        }
+        glEnd();
+    }
+}

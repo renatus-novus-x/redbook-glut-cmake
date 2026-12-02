@@ -87,3 +87,40 @@ foreach(sample IN LISTS REDBOOK_SAMPLES)
     target_link_libraries(${sample} PRIVATE m)
   endif()
 endforeach()
+
+# --- EGL offscreen shim (optional) ------------------------------------------
+# Builds selected samples against egl-shim/, a minimal GLUT replacement
+# that renders one frame through EGL (surfaceless platform + pbuffer) and
+# writes it out as a PPM image. This is the path used on NetBSD/x68k,
+# whose X server has no GLX. The sample sources are used unchanged; the
+# shim's include directory is placed FIRST so <GL/glut.h> resolves to the
+# shim header. See docs/egl-shim.md.
+option(REDBOOK_EGL_SHIM
+  "Also build <sample>_egl targets against the EGL offscreen GLUT shim" OFF)
+set(REDBOOK_EGL_SHIM_SAMPLES "hello;lines;smooth;cube;planet" CACHE STRING
+  "Samples to build with the EGL shim when REDBOOK_EGL_SHIM is ON")
+
+if(REDBOOK_EGL_SHIM)
+  find_library(EGL_LIBRARY NAMES EGL REQUIRED)
+  find_path(EGL_INCLUDE_DIR NAMES EGL/egl.h REQUIRED)
+
+  add_library(rbglut_shim STATIC ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/glut_shim.c)
+  target_include_directories(rbglut_shim PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/include ${EGL_INCLUDE_DIR})
+  target_link_libraries(rbglut_shim PUBLIC ${EGL_LIBRARY} OpenGL::GL)
+
+  foreach(sample IN LISTS REDBOOK_EGL_SHIM_SAMPLES)
+    if(REDBOOK_SAMPLES_FILTER AND NOT sample IN_LIST REDBOOK_SAMPLES_FILTER)
+      continue()
+    endif()
+    add_executable(${sample}_egl ${REDBOOK_PATCHED_DIR}/${sample}.c)
+    target_include_directories(${sample}_egl BEFORE PRIVATE
+      ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/include)
+    target_include_directories(${sample}_egl PRIVATE ${REDBOOK_PATCHED_DIR})
+    target_link_libraries(${sample}_egl PRIVATE
+      rbglut_shim ${REDBOOK_GL_LIBS})
+    if(UNIX)
+      target_link_libraries(${sample}_egl PRIVATE m)
+    endif()
+  endforeach()
+endif()
