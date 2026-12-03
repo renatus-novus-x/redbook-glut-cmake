@@ -596,3 +596,138 @@ void glutSolidTorus(GLdouble innerRadius, GLdouble outerRadius,
         glEnd();
     }
 }
+
+/* ------------------------------------------------------- Platonic solids */
+
+/* Table-driven regular polyhedra. Vertices are given on the unit sphere
+ * and scaled by the radius the caller passes through the current matrix
+ * (classic GLUT's *Tetrahedron / *Octahedron / *Icosahedron take no size
+ * argument: GLUT draws them with a fixed radius of 1, and samples scale
+ * with glScalef — so these draw at radius 1).
+ *
+ * For the solid variants the face normal is computed geometrically and
+ * the winding is flipped when it points toward the origin, so the
+ * tables below only need the correct *sets* of vertices per face, not
+ * a guaranteed orientation. */
+static void rb_poly_faces(const GLdouble *verts, const int *faces,
+                          int nfaces, int wire)
+{
+    int f, i;
+    for (f = 0; f < nfaces; f++) {
+        const int *idx = faces + (size_t)f * 3;
+        if (wire) {
+            glBegin(GL_LINE_LOOP);
+            for (i = 0; i < 3; i++)
+                glVertex3dv(verts + (size_t)idx[i] * 3);
+            glEnd();
+        } else {
+            const GLdouble *a = verts + (size_t)idx[0] * 3;
+            const GLdouble *b = verts + (size_t)idx[1] * 3;
+            const GLdouble *c = verts + (size_t)idx[2] * 3;
+            double ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+            double vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+            double nx = uy * vz - uz * vy;
+            double ny = uz * vx - ux * vz;
+            double nz = ux * vy - uy * vx;
+            double cx = (a[0] + b[0] + c[0]) / 3.0;
+            double cy = (a[1] + b[1] + c[1]) / 3.0;
+            double cz = (a[2] + b[2] + c[2]) / 3.0;
+            double len = sqrt(nx * nx + ny * ny + nz * nz);
+            if (len == 0.0)
+                continue;
+            if (nx * cx + ny * cy + nz * cz < 0.0) {
+                /* Outward is away from the centre: reverse the winding. */
+                const int *rev = idx;
+                glNormal3d(-nx / len, -ny / len, -nz / len);
+                glBegin(GL_TRIANGLES);
+                glVertex3dv(verts + (size_t)rev[0] * 3);
+                glVertex3dv(verts + (size_t)rev[2] * 3);
+                glVertex3dv(verts + (size_t)rev[1] * 3);
+                glEnd();
+            } else {
+                glNormal3d(nx / len, ny / len, nz / len);
+                glBegin(GL_TRIANGLES);
+                glVertex3dv(a);
+                glVertex3dv(b);
+                glVertex3dv(c);
+                glEnd();
+            }
+        }
+    }
+}
+
+static const GLdouble rb_tetra_v[4][3] = {
+    { 0.5773502691896258,  0.5773502691896258,  0.5773502691896258},
+    { 0.5773502691896258, -0.5773502691896258, -0.5773502691896258},
+    {-0.5773502691896258,  0.5773502691896258, -0.5773502691896258},
+    {-0.5773502691896258, -0.5773502691896258,  0.5773502691896258}
+};
+static const int rb_tetra_f[4][3] = {
+    {0, 1, 2}, {0, 1, 3}, {0, 2, 3}, {1, 2, 3}
+};
+
+void glutWireTetrahedron(void)
+{
+    rb_poly_faces(&rb_tetra_v[0][0], &rb_tetra_f[0][0], 4, 1);
+}
+void glutSolidTetrahedron(void)
+{
+    rb_poly_faces(&rb_tetra_v[0][0], &rb_tetra_f[0][0], 4, 0);
+}
+
+static const GLdouble rb_octa_v[6][3] = {
+    { 1.0,  0.0,  0.0}, {-1.0,  0.0,  0.0},
+    { 0.0,  1.0,  0.0}, { 0.0, -1.0,  0.0},
+    { 0.0,  0.0,  1.0}, { 0.0,  0.0, -1.0}
+};
+static const int rb_octa_f[8][3] = {
+    {0, 2, 4}, {2, 1, 4}, {1, 3, 4}, {3, 0, 4},
+    {2, 0, 5}, {1, 2, 5}, {3, 1, 5}, {0, 3, 5}
+};
+
+void glutWireOctahedron(void)
+{
+    rb_poly_faces(&rb_octa_v[0][0], &rb_octa_f[0][0], 8, 1);
+}
+void glutSolidOctahedron(void)
+{
+    rb_poly_faces(&rb_octa_v[0][0], &rb_octa_f[0][0], 8, 0);
+}
+
+/* Icosahedron: the standard vertex/face tables (golden ratio t),
+ * vertices normalised onto the unit sphere. */
+#define RB_ICOSA_T 1.6180339887498949
+#define RB_ICOSA_S 0.5257311121191336  /* 1/sqrt(1+t*t) */
+#define RB_ICOSA_C 0.8506508083520400  /* t/sqrt(1+t*t) */
+static const GLdouble rb_icosa_v[12][3] = {
+    {-RB_ICOSA_S,  RB_ICOSA_C,  0.0},
+    { RB_ICOSA_S,  RB_ICOSA_C,  0.0},
+    {-RB_ICOSA_S, -RB_ICOSA_C,  0.0},
+    { RB_ICOSA_S, -RB_ICOSA_C,  0.0},
+    { 0.0, -RB_ICOSA_S,  RB_ICOSA_C},
+    { 0.0,  RB_ICOSA_S,  RB_ICOSA_C},
+    { 0.0, -RB_ICOSA_S, -RB_ICOSA_C},
+    { 0.0,  RB_ICOSA_S, -RB_ICOSA_C},
+    { RB_ICOSA_C,  0.0, -RB_ICOSA_S},
+    { RB_ICOSA_C,  0.0,  RB_ICOSA_S},
+    {-RB_ICOSA_C,  0.0, -RB_ICOSA_S},
+    {-RB_ICOSA_C,  0.0,  RB_ICOSA_S}
+};
+static const int rb_icosa_f[20][3] = {
+    {0, 11, 5}, {0, 5, 1}, {0, 1, 7}, {0, 7, 10}, {0, 10, 11},
+    {1, 5, 9}, {5, 11, 4}, {11, 10, 2}, {10, 7, 6}, {7, 1, 8},
+    {3, 9, 4}, {3, 4, 2}, {3, 2, 6}, {3, 6, 8}, {3, 8, 9},
+    {4, 9, 5}, {2, 4, 11}, {6, 2, 10}, {8, 6, 7}, {9, 8, 1}
+};
+
+void glutWireIcosahedron(void)
+{
+    rb_poly_faces(&rb_icosa_v[0][0], &rb_icosa_f[0][0], 20, 1);
+}
+void glutSolidIcosahedron(void)
+{
+    rb_poly_faces(&rb_icosa_v[0][0], &rb_icosa_f[0][0], 20, 0);
+}
+#undef RB_ICOSA_T
+#undef RB_ICOSA_S
+#undef RB_ICOSA_C

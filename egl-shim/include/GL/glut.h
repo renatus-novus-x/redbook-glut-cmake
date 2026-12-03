@@ -136,6 +136,17 @@ void glutWireTorus(GLdouble innerRadius, GLdouble outerRadius,
                    GLint nsides, GLint rings);
 void glutSolidTorus(GLdouble innerRadius, GLdouble outerRadius,
                     GLint nsides, GLint rings);
+/* Platonic solids, vertices on the sphere of the given radius (classic
+ * GLUT convention). Only the octahedron is used by the samples
+ * (accanti / accpersp); the tetrahedron and icosahedron share the same
+ * table-driven implementation and are included for completeness. The
+ * dodecahedron is deliberately not provided: no sample uses it. */
+void glutWireTetrahedron(void);
+void glutSolidTetrahedron(void);
+void glutWireOctahedron(void);
+void glutSolidOctahedron(void);
+void glutWireIcosahedron(void);
+void glutSolidIcosahedron(void);
 /* Teapot: the implementation is imported from freeglut 3.4.0
  * (egl-shim/fg_teapot.c with the unmodified data header
  * egl-shim/fg_teapot_data.h) and is used under freeglut's license —
