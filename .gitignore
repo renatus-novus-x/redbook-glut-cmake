@@ -10,3 +10,6 @@ redbook-patched/
 
 # Screenshots are kept only for the curated sets under docs/
 *.png.bak
+
+# Python bytecode caches (scripts/)
+__pycache__/
