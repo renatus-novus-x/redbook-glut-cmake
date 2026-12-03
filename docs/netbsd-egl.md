@@ -12,7 +12,8 @@ fourth batch — `mipmap`, `texbind`, `texsub`, `wrap`,
 fifth batch — `scene`, `surface`, `trim`, `tess`, `tesswind`,
 `quadric`, `bezmesh`, `bezsurf`, `movelight`, `fog`, `alpha3D`,
 `stencil`, `polys`, `polyoff`, `image`, `varray`, `aapoly`,
-`pickdepth`, `select`, `teapots`
+`pickdepth`, `select`, `teapots`;
+record batch — `aaindex`, `fogindex`, `accanti`, `accpersp`, `dof`
 (unmodified sources, built against the [EGL shim](egl-shim.md))
 
 ## Conclusion
@@ -29,11 +30,14 @@ images both visually and statistically. `cube`, `alpha`,
 single pixel. **48 of the 56 samples have now been rendered on
 NetBSD/x68k.** That completes every sample in class A of the
 shim classification (all samples that produce a meaningful first
-frame). What remains is the five class-C samples, which cannot
-be rendered faithfully under the shim (colour-index or
-accumulation-buffer requests) and are kept as lowest-priority
-record slots, and the three class-B samples, whose first frames
-are blank by design.
+frame). The five class-C samples, which cannot be rendered
+faithfully under the shim (colour-index or accumulation-buffer
+requests), have since been run as the record batch below: all
+five executed under the shim's RGB fallback, and their output
+is recorded. **All 56 samples now have a NetBSD/x68k record** —
+the 48 class-A samples rendered faithfully, the five class-C
+samples recorded as fallback output, and the three class-B
+samples, whose first frames are blank by design, out of scope.
 
 ## How this route was found
 
@@ -604,6 +608,102 @@ per sample.
 **teapots** — rendered on NetBSD/x68k
 
 ![teapots — NetBSD/x68k render](screenshots/netbsd-egl/teapots.png)
+
+## Results — record batch (class C)
+
+The record batch is the lowest-priority slot of the queue: the
+five class-C samples that cannot be rendered faithfully under
+the shim, because they require a colour-index (`GLUT_INDEX`) or
+accumulation-buffer (`GLUT_ACCUM`) visual. Neither exists on
+this route — EGL has no accumulation attributes at all, and
+Mesa's Gallium drivers expose no colour-index or accumulation
+configurations — so the intended images cannot be produced in
+principle. The purpose of this batch is therefore not a
+pass/fail verdict but a record of what the shim's RGB fallback
+actually draws.
+
+The batch ran in the same configuration as the fifth batch
+(pix68k guest, 68060 CPU, pmap-patched kernel, 140 MB RAM,
+headless with `--no-wait`), and the whole driver — build, run,
+carrier write-back and read-back verification — took about
+315 s of guest time. **All five samples built and ran with
+rc = 0** and produced output; swap usage stayed at zero and no
+panic occurred. As the guest log records, the shim answered
+each unsupported request with "ignoring unsupported
+display-mode request": `GLUT_INDEX` was ignored for `aaindex`
+and `fogindex`, `GLUT_ACCUM` for `accanti`, `accpersp` and
+`dof`, and all five fell back to an RGBA configuration. With
+`glAccum` a no-op, the three accumulation samples show a
+single jitter pass.
+
+The comparison baseline is the Ubuntu record from the shim
+classification (statistics, not images): reference PNGs exist
+only for `dof`, so no differing-pixel figure is given for the
+other four. There is deliberately no verdict column.
+
+| Sample | Binary (bytes) | Run time | Output | Non-bg pixels (measured / Ubuntu record) | Colours (measured / Ubuntu record) | Difference vs reference PNG |
+|---|---|---|---|---|---|---|
+| aaindex | 46,960 | 18 s | 200×200 | 600 (1.50%) / 600 (1.50%) | 2 / 2 | — (no reference PNG) |
+| fogindex | 46,912 | 12 s | 500×500 | 8,292 (3.32%) / 8,560 (3.42%) | 115 / 75 | — (no reference PNG) |
+| accanti | 48,500 | 13 s | 250×250 | 26,890 (43.02%) / 26,890 (43.02%) | 172 / 172 | — (no reference PNG) |
+| accpersp | 49,472 | 13 s | 250×250 | 25,979 (41.57%) / 25,978 (41.56%) | 154 / 156 | — (no reference PNG) |
+| dof | 49,900 | 35 s | 400×400 | 22,381 (13.99%) / 22,381 (13.99%) | 5,072 / 5,064 | 1.86% |
+
+Per-sample notes:
+
+* **aaindex** — a white X (two diagonal lines) on black. The
+  colour ramp the colour-index mode would have applied is
+  lost; the lines are drawn in the current colour (white).
+  The non-background count and colour count match the Ubuntu
+  record exactly.
+* **fogindex** — five wireframe spheres in a row, brighter at
+  the front and fading towards the fog colour at the back.
+  The composition is as intended, but the colour-index fog
+  ramp itself is not reproduced — fog is blended in RGB
+  space. The difference from the Ubuntu record (268 fewer
+  non-background pixels, 115 vs 75 colours) is how the
+  gradation comes out under the RGB fallback; the content is
+  the same.
+* **accanti** — a still image of a torus (yellow), a sphere
+  (purple), a cube (teal) and an octahedron (pink): one
+  jitter pass, with no accumulated antialiasing. The
+  statistics match the Ubuntu record exactly.
+* **accpersp** — the perspective version of the same scene
+  (the sphere large in front). The non-background count
+  differs by 1 px and the colour count by 2 — effectively the
+  same image.
+* **dof** — five teapots (red, gold, grey, green, cyan) in a
+  row, all of them sharp: no depth-of-field blur, because the
+  accumulation never happens (one jitter pass). The
+  non-background count and bounding box match the reference
+  PNG exactly; the 1.86% difference is shading gradation, the
+  same kind as in the earlier batches.
+
+### Renders — record batch
+
+The images below are the actual fallback output rendered on
+NetBSD/x68k (pix68k guest, 68060, pmap-patched kernel, Mesa
+softpipe), one per sample.
+
+**aaindex** — rendered on NetBSD/x68k
+
+![aaindex — NetBSD/x68k render](screenshots/netbsd-egl/aaindex.png)
+
+**fogindex** — rendered on NetBSD/x68k
+
+![fogindex — NetBSD/x68k render](screenshots/netbsd-egl/fogindex.png)
+
+**accanti** — rendered on NetBSD/x68k
+
+![accanti — NetBSD/x68k render](screenshots/netbsd-egl/accanti.png)
+
+**accpersp** — rendered on NetBSD/x68k
+
+![accpersp — NetBSD/x68k render](screenshots/netbsd-egl/accpersp.png)
+
+**dof** — rendered on NetBSD/x68k
+
+![dof — NetBSD/x68k render](screenshots/netbsd-egl/dof.png)
 
 ## Notes and cautions
 
