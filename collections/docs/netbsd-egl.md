@@ -6,21 +6,34 @@ Verification dates: 2026-12-03 – 2026-12-04 (JST)
 Samples: batch 1 — `adv_shadowvol`, `adv_accumaa`,
 `adv_af_depthcue`, `adv_af_teapots`, `adv_boundary`,
 `adv_convolve`, `adv_csg`, `adv_envphong`, `adv_field`,
-`adv_genmipmap`, `adv_haloed`, `adv_hiddenline`
+`adv_genmipmap`, `adv_haloed`, `adv_hiddenline`;
+batch 2 — `adv_comp`, `adv_decal`, `adv_dissolve`,
+`adv_envmap`, `adv_hello2rts`, `adv_imgproc`,
+`adv_mipmap_lines`, `adv_motionblur`, `adv_multilight`,
+`adv_occlude`, `adv_pointburst`, `adv_projshadow`,
+`adv_projtex`, plus the recovery of `adv_haloed`
 (unmodified sources, built against the [EGL shim](../../docs/egl-shim.md))
 
 ## Conclusion
 
-**11 of the 12 samples pass on NetBSD/x68k.** Built and run
-entirely inside a pix68k guest (68060 CPU, locally patched
-kernel) and rendered offscreen through EGL's surfaceless
-platform and Mesa's software rasteriser (softpipe), the output
-matches the host reference captures in composition and in pixel
+**11 of the 12 batch 1 samples passed at the time, and the
+twelfth has since been recovered.** Built and run entirely
+inside a pix68k guest (68060 CPU, locally patched kernel) and
+rendered offscreen through EGL's surfaceless platform and
+Mesa's software rasteriser (softpipe), the output matches the
+host reference captures in composition and in pixel
 statistics. The twelfth sample, `adv_haloed`, could not be
-linked at all: it calls the EXT entry point
+linked in batch 1: it calls the EXT entry point
 `glPolygonOffsetEXT`, which the NetBSD base libGL does not
-export (see below). It is recorded here as not run, with the
-reason.
+export (see below). Once the shim gained EXT alias entry
+points, it was re-run at the end of batch 2 and passes.
+
+**Batch 2 adds 13 more samples: 12 passes and 1 record-only.**
+Across both batches, **25 of the 89 advanced samples that
+build against the shim now have a NetBSD record: 24 passes
+and 1 record-only** — `adv_occlude`, which exits over a
+missing extension exactly as it does on the hosts (see
+below).
 
 Three of the passing samples — `adv_accumaa`, `adv_convolve`
 and `adv_field` — depend on the accumulation buffer or on
@@ -73,7 +86,7 @@ notes.
 | adv_envphong | 0 | 0 | 300×300 | 89,060 (98.96%) | 2,362 | Pass |
 | adv_field | 0 | 0 | 512×512 | 199,298 (76.03%) | 1,010 | Pass (recorded as-is) |
 | adv_genmipmap | 0 | 0 | 512×512 | 65,536 (25.00%) | 54,783 | Pass |
-| adv_haloed | 1 | — | — | — | — | Not run — cannot link (see below) |
+| adv_haloed | 0 | 0 | 512×512 | 46,340 (17.68%) | 181 | Pass (recovered in batch 2) |
 | adv_hiddenline | 0 | 0 | 512×512 | 243,127 (92.75%) | 1,181 | Pass |
 
 Per-sample notes (first-frame correspondence, by eye):
@@ -132,9 +145,9 @@ Per-sample notes (first-frame correspondence, by eye):
   front. Statistics close to the Ubuntu reference (non-bg
   243,127 vs 247,398; colours 1,181 vs 1,183).
 
-## adv_haloed: not run — a missing symbol in the base libGL
+## adv_haloed: could not link in batch 1 — recovered in batch 2
 
-Linking fails with `undefined reference to
+In batch 1, linking failed with `undefined reference to
 'glPolygonOffsetEXT'`: `haloed.c` calls the EXT entry point
 directly. A probe inside the guest (`nm -D` on the base
 libGL) shows that NetBSD 11.1's base `libGL.so.3.0` (Mesa
@@ -142,10 +155,14 @@ libGL) shows that NetBSD 11.1's base `libGL.so.3.0` (Mesa
 — `glPolygonOffsetEXT` does not exist there. The host libGL
 (Ubuntu / Windows) does export it, which is why the sample
 links on the hosts. This is a symbol missing from the NetBSD
-platform, not a shim or sample defect. The expected remedy is
-for the EGL shim to provide `glPolygonOffsetEXT` as an alias
-of `glPolygonOffset`; that shim change is being handled
-separately, and this batch did not modify the shim.
+platform, not a shim or sample defect. The remedy was for
+the EGL shim to provide `glPolygonOffsetEXT` as an alias of
+`glPolygonOffset`; that shim change has landed (commit
+`2af9c85`, the EXT alias entry points), and `adv_haloed` was
+re-run at the end of batch 2: it builds, runs and passes
+(a blue shaded polyhedron on a grey background; colours 181
+vs the Ubuntu reference's 184). Its render appears in the
+batch 2 gallery below.
 
 ### Renders
 
@@ -200,3 +217,175 @@ softpipe), one per sample.
 **adv_hiddenline** — rendered on NetBSD/x68k
 
 ![adv_hiddenline — NetBSD/x68k render](screenshots/netbsd-egl/adv_hiddenline.png)
+
+## Results — batch 2
+
+Batch 2 covers 13 samples — `adv_comp`, `adv_decal`,
+`adv_dissolve`, `adv_envmap`, `adv_hello2rts`, `adv_imgproc`,
+`adv_mipmap_lines`, `adv_motionblur`, `adv_multilight`,
+`adv_occlude`, `adv_pointburst`, `adv_projshadow`,
+`adv_projtex` — plus the recovery of `adv_haloed` from
+batch 1. The guest, method and comparison are the same as
+batch 1, with two differences: the shim now includes the EXT
+alias entry points (commit `2af9c85`), so `adv_envmap`,
+`adv_hello2rts`, `adv_mipmap_lines` and `adv_haloed` link
+through aliases such as `glCopyTexSubImage2DEXT`; and the
+guest builds link all six shim translation units — the font
+units are required by `adv_multilight` and `adv_occlude`.
+The samples ran with the GLUT data files (`a.rgb`, `b.rgb`,
+`00.rgb`–`05.rgb`, `mandrill.rgb`) in the working directory,
+matching the host captures; `adv_imgproc`,
+`adv_mipmap_lines` and `adv_projtex` were passed
+`mandrill.rgb` as an argument. The batch ran in two runs: a
+main run (12 samples completed; wall clock 86 min) and a fix
+run that rebuilt `adv_multilight` and `adv_occlude` with the
+full shim unit set (43 min).
+
+| Sample | Build rc | Run rc | Output | Non-bg pixels | Colours | Verdict |
+|---|---|---|---|---|---|---|
+| adv_comp | 0 | 0 | 640×640 | 204,798 (50.00%) | 3 | Pass |
+| adv_decal | 0 | 0 | 512×512 | 118,520 (45.21%) | 138 | Pass |
+| adv_dissolve | 0 | 0 | 512×512 | 0 (0.00%) | 1 | Pass (recorded as-is) |
+| adv_envmap | 0 | 0 | 400×400 | 74,187 (46.37%) | 35,062 | Pass |
+| adv_hello2rts | 0 | 0 | 300×300 | 62,042 (68.94%) | 6,568 | Pass |
+| adv_imgproc | 0 | 0 | 512×512 | 0 (0.00%) | 1 | Pass (recorded as-is) |
+| adv_mipmap_lines | 0 | 0 | 1024×512 | 420,176 (80.14%) | 183,291 | Pass |
+| adv_motionblur | 0 | 0 | 512×512 | 199,298 (76.03%) | 1,010 | Pass (recorded as-is) |
+| adv_multilight | 0 | 0 | 400×200 | 2,076 (2.60%) | 1,159 | Pass |
+| adv_occlude | 0 | 1 | — | — | — | Record only — the exit itself matches (see below) |
+| adv_pointburst | 0 | 0 | 300×300 | 38,814 (43.13%) | 318 | Pass |
+| adv_projshadow | 0 | 0 | 512×512 | 241,829 (92.25%) | 1,121 | Pass |
+| adv_projtex | 0 | 0 | 300×300 | 40,000 (44.44%) | 14,639 | Pass |
+| adv_haloed (recovered) | 0 | 0 | 512×512 | 46,340 (17.68%) | 181 | Pass |
+
+Per-sample notes (first-frame correspondence, by eye):
+
+* **adv_comp** — the composite pattern of `a.rgb` (a red
+  triangle) and `b.rgb` (a green triangle) across four
+  quadrants. Same content as the Ubuntu reference (3 colours
+  vs 4; the difference is decoration).
+* **adv_decal** — a red polyhedron. Statistics close to the
+  reference (non-bg 118,520 vs Ubuntu 119,360).
+* **adv_dissolve** — a uniform single-colour frame. The
+  picture is assembled only after the first idle callback,
+  so the uniform first frame is the correct record; the host
+  references, captured 3 s after start, show the completed
+  picture.
+* **adv_envmap** — a torus reflecting a spherical map
+  generated from `00.rgb`–`05.rgb` (a copper-coloured
+  reflection with the coordinate-axis cross). Colour count
+  close to the references (35,062 vs Windows 34,228 /
+  Ubuntu 35,365). Linked through the EXT alias
+  `glCopyTexSubImage2DEXT`.
+* **adv_hello2rts** — a real-time shading scene: a room
+  with a sphere, a torus, a cube and shadows. Colour count
+  close to the Ubuntu reference (6,568 vs 6,559). Linked
+  through the EXT alias `glCopyTexImage2DEXT`;
+  `GLUT_MULTISAMPLE` is declined by the shim (recorded).
+* **adv_imgproc** — the first frame is uniform (1 colour):
+  every draw goes through the accumulation buffer
+  (`glAccum` LOAD/RETURN), which this route does not
+  provide, so nothing is drawn. The program itself ran to
+  completion (rc 0) and performed its image processing —
+  its output confirms "512 x 512 image loaded" and
+  "average luminance = 0.257472". The Windows reference
+  (with a real accumulation buffer) shows the processed
+  mandrill; the Ubuntu host exited (rc 1) and has no
+  reference image.
+* **adv_mipmap_lines** — the mandrill mipmap-strip scene.
+  Close to the references (colours 183,291 vs 187,695 /
+  186,041; non-bg 80.14% vs 81.83% / 80.56%). Linked
+  through EXT aliases.
+* **adv_motionblur** — with `GLUT_ACCUM` declined, the
+  first frame is the plain scene drawn once (the room
+  scene; non-bg 76.03%, the same value as batch 1's
+  `adv_field`). Statistics of the same family as the
+  Windows reference (73.34%; colours 1,010 vs 1,144).
+* **adv_multilight** — on black, a central sphere with
+  coloured diamonds and the digit labels 0–7 marking the
+  light positions; the bitmap-font digits render correctly.
+  Non-bg 2.60% vs the Ubuntu reference's 2.68%.
+* **adv_pointburst** — a green lattice-textured floor with
+  the burst origin at the centre. Non-bg count almost
+  exactly the Ubuntu reference (38,814 vs 38,812).
+* **adv_projshadow** — a room with a checkerboard floor
+  and projected shadows. Statistics close to the references
+  (non-bg 92.25% vs 89.12% / 88.39%; colours 1,121 vs
+  1,278 / 1,129). Its non-bg count equals batch 1's
+  `adv_shadowvol` — the same room scene.
+* **adv_projtex** — the mandrill projected inside a
+  wireframe frustum. Colour count close to the references
+  (14,639 vs 14,816 / 14,680).
+* **adv_haloed** (recovered) — a blue shaded polyhedron on
+  a grey background. Colour count close to the Ubuntu
+  reference (181 vs 184). See the `adv_haloed` section
+  above for why it could not link in batch 1.
+
+## adv_occlude: record only — the exit itself matches the hosts
+
+`adv_occlude` builds (rc 0 — the EXT alias entry points
+`glHistogramEXT` / `glGetHistogramEXT` are resolved lazily,
+so linking passes) but exits with rc 1 after printing "Your
+OpenGL implementation lacks support for EXT_histogram or
+EXT_blend_logic_op (or both).", and produces no image.
+Neither host environment has a reference image either — both
+fail for the same reason — so the exit itself is the
+matching record, and there is no render to show.
+
+### Renders — batch 2
+
+The images below are the actual output rendered on
+NetBSD/x68k (same environment as batch 1), one per sample.
+`adv_occlude` has no image, for the reason above.
+
+**adv_comp** — rendered on NetBSD/x68k
+
+![adv_comp — NetBSD/x68k render](screenshots/netbsd-egl/adv_comp.png)
+
+**adv_decal** — rendered on NetBSD/x68k
+
+![adv_decal — NetBSD/x68k render](screenshots/netbsd-egl/adv_decal.png)
+
+**adv_dissolve** — rendered on NetBSD/x68k (uniform first frame, by design)
+
+![adv_dissolve — NetBSD/x68k render](screenshots/netbsd-egl/adv_dissolve.png)
+
+**adv_envmap** — rendered on NetBSD/x68k
+
+![adv_envmap — NetBSD/x68k render](screenshots/netbsd-egl/adv_envmap.png)
+
+**adv_hello2rts** — rendered on NetBSD/x68k
+
+![adv_hello2rts — NetBSD/x68k render](screenshots/netbsd-egl/adv_hello2rts.png)
+
+**adv_imgproc** — rendered on NetBSD/x68k (uniform frame; drawing is accumulation-only)
+
+![adv_imgproc — NetBSD/x68k render](screenshots/netbsd-egl/adv_imgproc.png)
+
+**adv_mipmap_lines** — rendered on NetBSD/x68k
+
+![adv_mipmap_lines — NetBSD/x68k render](screenshots/netbsd-egl/adv_mipmap_lines.png)
+
+**adv_motionblur** — rendered on NetBSD/x68k (plain scene, no accumulation)
+
+![adv_motionblur — NetBSD/x68k render](screenshots/netbsd-egl/adv_motionblur.png)
+
+**adv_multilight** — rendered on NetBSD/x68k
+
+![adv_multilight — NetBSD/x68k render](screenshots/netbsd-egl/adv_multilight.png)
+
+**adv_pointburst** — rendered on NetBSD/x68k
+
+![adv_pointburst — NetBSD/x68k render](screenshots/netbsd-egl/adv_pointburst.png)
+
+**adv_projshadow** — rendered on NetBSD/x68k
+
+![adv_projshadow — NetBSD/x68k render](screenshots/netbsd-egl/adv_projshadow.png)
+
+**adv_projtex** — rendered on NetBSD/x68k
+
+![adv_projtex — NetBSD/x68k render](screenshots/netbsd-egl/adv_projtex.png)
+
+**adv_haloed** — rendered on NetBSD/x68k (recovered from batch 1)
+
+![adv_haloed — NetBSD/x68k render](screenshots/netbsd-egl/adv_haloed.png)

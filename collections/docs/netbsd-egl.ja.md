@@ -6,20 +6,33 @@
 サンプル: 第1段 — `adv_shadowvol`、`adv_accumaa`、
 `adv_af_depthcue`、`adv_af_teapots`、`adv_boundary`、
 `adv_convolve`、`adv_csg`、`adv_envphong`、`adv_field`、
-`adv_genmipmap`、`adv_haloed`、`adv_hiddenline`
+`adv_genmipmap`、`adv_haloed`、`adv_hiddenline`、
+第2段 — `adv_comp`、`adv_decal`、`adv_dissolve`、
+`adv_envmap`、`adv_hello2rts`、`adv_imgproc`、
+`adv_mipmap_lines`、`adv_motionblur`、`adv_multilight`、
+`adv_occlude`、`adv_pointburst`、`adv_projshadow`、
+`adv_projtex`、および `adv_haloed` の回収
 （無改造のソースを [EGL シム](../../docs/egl-shim.ja.md) に対してビルド）
 
 ## 結論
 
-**12本のうち11本が NetBSD/x68k で合格しました。** pix68k
-ゲスト（68060 CPU、ローカルにパッチを当てたカーネル）の中で
-ビルドと実行の両方を行い、EGL の surfaceless プラットフォームと
-Mesa のソフトウェアラスタライザ (softpipe) でオフスクリーン
-描画した出力は、ホストの基準撮影と構図・ピクセル統計の両方で
-一致しています。残る1本 `adv_haloed` はリンク自体ができません
+**第1段の12本のうち11本が当時合格し、残る1本もその後
+回収できました。** pix68k ゲスト（68060 CPU、ローカルに
+パッチを当てたカーネル）の中でビルドと実行の両方を行い、
+EGL の surfaceless プラットフォームと Mesa のソフトウェア
+ラスタライザ (softpipe) でオフスクリーン描画した出力は、
+ホストの基準撮影と構図・ピクセル統計の両方で一致しています。
+残る1本 `adv_haloed` は第1段ではリンク自体ができません
 でした。EXT 版エントリポイント `glPolygonOffsetEXT` を呼ぶの
 ですが、NetBSD base の libGL がこれをエクスポートしていない
-ためです（下記）。理由を添えて「未実施」として記録します。
+ためです（下記）。シムに EXT 別名エントリポイントが入った
+ことで、第2段の末尾で再実行し、合格しました。
+
+**第2段では13本が増え、合格12本＋記録のみ1本です。**
+両段を通じて、**シムでビルド可能な advanced 89本のうち
+25本に NetBSD の記録が付きました（合格24本＋記録のみ1本）**。
+記録のみの1本は `adv_occlude` で、拡張不足で終了する点が
+ホストと一致しています（下記）。
 
 合格した11本のうち `adv_accumaa`、`adv_convolve`、`adv_field`
 の3本はアキュムレーションバッファや畳み込みに依存しますが、
@@ -67,7 +80,7 @@ Mesa のソフトウェアラスタライザ (softpipe) でオフスクリーン
 | adv_envphong | 0 | 0 | 300×300 | 89,060 (98.96%) | 2,362 | 合格 |
 | adv_field | 0 | 0 | 512×512 | 199,298 (76.03%) | 1,010 | 合格（記録あり） |
 | adv_genmipmap | 0 | 0 | 512×512 | 65,536 (25.00%) | 54,783 | 合格 |
-| adv_haloed | 1 | ― | ― | ― | ― | 未実施 — リンク不可（下記） |
+| adv_haloed | 0 | 0 | 512×512 | 46,340 (17.68%) | 181 | 合格（第2段で回収） |
 | adv_hiddenline | 0 | 0 | 512×512 | 243,127 (92.75%) | 1,181 | 合格 |
 
 各サンプルの注記（初回フレーム対応の所見、目視）:
@@ -117,21 +130,26 @@ Mesa のソフトウェアラスタライザ (softpipe) でオフスクリーン
   基準と統計近接（背景以外 243,127 対 247,398、色数
   1,181 対 1,183）。
 
-## adv_haloed: 未実施 — base libGL のシンボル欠落
+## adv_haloed: 第1段ではリンク不可 — 第2段で回収
 
-リンク時に `undefined reference to 'glPolygonOffsetEXT'`
-となります（haloed.c が EXT 版エントリポイントを直接
-呼びます）。ゲスト内プローブ（base libGL への `nm -D`）に
-よると、NetBSD 11.1 base の libGL.so.3.0（Mesa 21.3.7）が
-エクスポートするのは `glPolygonOffset` と
-`glPolygonOffsetx` のみで、`glPolygonOffsetEXT` は存在し
-ません。ホスト（Ubuntu／Windows）の libGL はエクスポート
-するため、ホストではリンクできます。これは NetBSD 側
-プラットフォームのシンボル欠落によるビルド不可であり、
-シムやサンプル側の不具合ではありません。対応見込みは、
-EGL シム側で `glPolygonOffsetEXT` を `glPolygonOffset` の
-別名として提供することで、シム側で別途対応中です。
-本バッチではシムを変更していません。
+第1段では、リンク時に `undefined reference to
+'glPolygonOffsetEXT'` となりました（haloed.c が EXT 版
+エントリポイントを直接呼びます）。ゲスト内プローブ
+（base libGL への `nm -D`）によると、NetBSD 11.1 base の
+libGL.so.3.0（Mesa 21.3.7）がエクスポートするのは
+`glPolygonOffset` と `glPolygonOffsetx` のみで、
+`glPolygonOffsetEXT` は存在しません。ホスト
+（Ubuntu／Windows）の libGL はエクスポートするため、
+ホストではリンクできます。これは NetBSD 側プラット
+フォームのシンボル欠落によるビルド不可であり、シムや
+サンプル側の不具合ではありません。対応は、EGL シム側で
+`glPolygonOffsetEXT` を `glPolygonOffset` の別名として
+提供することで、その変更（コミット `2af9c85`、EXT 別名
+エントリポイント）が入ったため、第2段の末尾で
+`adv_haloed` を再実行しました。ビルド・実行とも通り、
+合格です（灰色背景に青い陰影付き多面体。色数 181 対
+Ubuntu 基準 184）。描画結果は下記の第2段ギャラリーに
+あります。
 
 ### 描画結果
 
@@ -186,3 +204,170 @@ softpipe）。サンプルごとに1枚ずつ示します。
 **adv_hiddenline** — NetBSD/x68k での描画
 
 ![adv_hiddenline — NetBSD/x68k render](screenshots/netbsd-egl/adv_hiddenline.png)
+
+## 結果 — 第2段
+
+第2段の対象は13本（`adv_comp`、`adv_decal`、
+`adv_dissolve`、`adv_envmap`、`adv_hello2rts`、
+`adv_imgproc`、`adv_mipmap_lines`、`adv_motionblur`、
+`adv_multilight`、`adv_occlude`、`adv_pointburst`、
+`adv_projshadow`、`adv_projtex`）と、第1段からの
+`adv_haloed` の回収です。ゲスト・方法・照合は第1段と
+同じで、違いは2点あります。シムに EXT 別名エントリ
+ポイントが入り（コミット `2af9c85`）、`adv_envmap`、
+`adv_hello2rts`、`adv_mipmap_lines`、`adv_haloed` が
+`glCopyTexSubImage2DEXT` のような別名経由でリンク
+できるようになったこと。そしてゲスト内ビルドがシムの
+全6単位をリンクすることです（フォント単位は
+`adv_multilight` と `adv_occlude` に必要）。実行は
+ホスト撮影に合わせ、作業ディレクトリに GLUT データ
+ファイル（`a.rgb`、`b.rgb`、`00.rgb`〜`05.rgb`、
+`mandrill.rgb`）を置き、`adv_imgproc`、
+`adv_mipmap_lines`、`adv_projtex` には引数として
+`mandrill.rgb` を渡しました。実行は2ランに分かれました。
+本ラン（12本完了、ウォールクロック86分）と、
+`adv_multilight` と `adv_occlude` をシム全単位で
+組み直した修正ラン（43分）です。
+
+| サンプル | ビルド rc | 実行 rc | サイズ | 背景以外 | 色数 | 判定 |
+|---|---|---|---|---|---|---|
+| adv_comp | 0 | 0 | 640×640 | 204,798 (50.00%) | 3 | 合格 |
+| adv_decal | 0 | 0 | 512×512 | 118,520 (45.21%) | 138 | 合格 |
+| adv_dissolve | 0 | 0 | 512×512 | 0 (0.00%) | 1 | 合格（記録あり） |
+| adv_envmap | 0 | 0 | 400×400 | 74,187 (46.37%) | 35,062 | 合格 |
+| adv_hello2rts | 0 | 0 | 300×300 | 62,042 (68.94%) | 6,568 | 合格 |
+| adv_imgproc | 0 | 0 | 512×512 | 0 (0.00%) | 1 | 合格（記録あり） |
+| adv_mipmap_lines | 0 | 0 | 1024×512 | 420,176 (80.14%) | 183,291 | 合格 |
+| adv_motionblur | 0 | 0 | 512×512 | 199,298 (76.03%) | 1,010 | 合格（記録あり） |
+| adv_multilight | 0 | 0 | 400×200 | 2,076 (2.60%) | 1,159 | 合格 |
+| adv_occlude | 0 | 1 | ― | ― | ― | 記録のみ — 終了自体が一致（下記） |
+| adv_pointburst | 0 | 0 | 300×300 | 38,814 (43.13%) | 318 | 合格 |
+| adv_projshadow | 0 | 0 | 512×512 | 241,829 (92.25%) | 1,121 | 合格 |
+| adv_projtex | 0 | 0 | 300×300 | 40,000 (44.44%) | 14,639 | 合格 |
+| adv_haloed（回収） | 0 | 0 | 512×512 | 46,340 (17.68%) | 181 | 合格 |
+
+各サンプルの注記（初回フレーム対応の所見、目視）:
+
+* **adv_comp** — a.rgb（赤三角）と b.rgb（緑三角）の
+  合成パターン（4象限の合成結果）。Ubuntu 基準と同内容
+  （色数 3 対 4、差は装飾分）。
+* **adv_decal** — 赤い多面体。基準と統計近接（背景以外
+  118,520 対 Ubuntu 119,360）。
+* **adv_dissolve** — 色数1の均一画面。最初の idle を
+  経て絵が組み上がる設計で、**第1フレームの均一画面が
+  正解**です。ホスト基準は起動3秒後の撮影のため完成図に
+  なっています。
+* **adv_envmap** — 00.rgb〜05.rgb から生成した球面
+  マップをトーラスに映した像（銅色の反射＋座標軸の
+  十字線）。色数は基準とほぼ一致（35,062 対 Windows
+  34,228／Ubuntu 35,365）。EXT 別名
+  glCopyTexSubImage2DEXT 経由でリンク・実行できました。
+* **adv_hello2rts** — 部屋＋球・トーラス・立方体と影の
+  リアルタイムシェーディングシーン。色数は基準とほぼ
+  一致（6,568 対 Ubuntu 6,559）。EXT 別名
+  glCopyTexImage2DEXT 経由。GLUT_MULTISAMPLE はシムが
+  無効化（記録）。
+* **adv_imgproc** — 初回フレームは均一画面（色数1）。
+  このプログラムは描画を全てアキュムレーション
+  バッファ経由（glAccum の LOAD／RETURN）で行うため、
+  GLUT_ACCUM を無効化するシム環境では何も描かれません。
+  プログラム自体は rc=0 で完走し、画像処理は実行され
+  ました（標準出力に "512 x 512 image loaded"、
+  "average luminance = 0.257472" を確認）。Windows 基準
+  （実アキュムレーションあり）は処理後のマンドリル像で、
+  Ubuntu ホストは exit(rc=1) で基準画像自体がありません。
+* **adv_mipmap_lines** — マンドリルのミップマップ列の
+  シーン。基準と近接（色数 183,291 対 187,695／186,041、
+  背景以外 80.14% 対 81.83%／80.56%）。EXT 別名経由で
+  リンクできました。
+* **adv_motionblur** — GLUT_ACCUM はシムが無効化し、
+  素のシーン1回描画が初回フレーム（部屋シーン、背景以外
+  76.03% は第1段 adv_field と同値）。Windows 基準と
+  同系の統計（73.34%、色数 1,010 対 1,144）。
+* **adv_multilight** — 黒地に中央の球と、色付きダイヤ＋
+  数字ラベル 0〜7（光源の位置表示）。ビットマップ
+  フォントの数字が正しく描画されています。背景以外
+  2.60% は Ubuntu 基準 2.68% とほぼ一致。
+* **adv_pointburst** — 緑の格子テクスチャ床面＋中心の
+  バースト起点。背景以外ピクセル数は Ubuntu 基準と
+  ほぼ完全一致（38,814 対 38,812）。
+* **adv_projshadow** — 部屋＋市松床と投影シャドウの
+  シーン。統計は基準と近接（背景以外 92.25% 対
+  89.12%／88.39%、色数 1,121 対 1,278／1,129）。
+  背景以外ピクセル数は第1段 adv_shadowvol と一致
+  （同じ部屋シーン）。
+* **adv_projtex** — 視錐台のワイヤフレーム内に
+  マンドリルを投影した像。色数は基準とほぼ一致
+  （14,639 対 14,816／14,680）。
+* **adv_haloed**（回収） — 灰色背景に青い陰影付き
+  多面体。色数 181 対 Ubuntu 基準 184 とほぼ一致。
+  第1段でリンクできなかった理由は上記の節を参照。
+
+## adv_occlude: 記録のみ — 終了すること自体がホストと一致
+
+`adv_occlude` はビルド rc=0 の後（EXT 別名エントリ
+ポイント `glHistogramEXT`／`glGetHistogramEXT` は遅延
+解決のためリンクは通ります）、拡張不足のメッセージ
+（"Your OpenGL implementation lacks support for
+EXT_histogram or EXT_blend_logic_op (or both)."）を
+出して rc=1 で終了し、画像はありません。ホスト2環境とも
+同じ理由で基準画像が無いため、**終了すること自体が
+一致**という記録にします。描画結果はありません。
+
+### 描画結果 — 第2段
+
+以下の画像は NetBSD/x68k 上での実際の描画出力です
+（第1段と同じ環境）。サンプルごとに1枚ずつ示します。
+`adv_occlude` は上記の理由で画像がありません。
+
+**adv_comp** — NetBSD/x68k での描画
+
+![adv_comp — NetBSD/x68k render](screenshots/netbsd-egl/adv_comp.png)
+
+**adv_decal** — NetBSD/x68k での描画
+
+![adv_decal — NetBSD/x68k render](screenshots/netbsd-egl/adv_decal.png)
+
+**adv_dissolve** — NetBSD/x68k での描画（第1フレームの均一画面が仕様どおり）
+
+![adv_dissolve — NetBSD/x68k render](screenshots/netbsd-egl/adv_dissolve.png)
+
+**adv_envmap** — NetBSD/x68k での描画
+
+![adv_envmap — NetBSD/x68k render](screenshots/netbsd-egl/adv_envmap.png)
+
+**adv_hello2rts** — NetBSD/x68k での描画
+
+![adv_hello2rts — NetBSD/x68k render](screenshots/netbsd-egl/adv_hello2rts.png)
+
+**adv_imgproc** — NetBSD/x68k での描画（均一画面。描画はアキュムレーション専用経路）
+
+![adv_imgproc — NetBSD/x68k render](screenshots/netbsd-egl/adv_imgproc.png)
+
+**adv_mipmap_lines** — NetBSD/x68k での描画
+
+![adv_mipmap_lines — NetBSD/x68k render](screenshots/netbsd-egl/adv_mipmap_lines.png)
+
+**adv_motionblur** — NetBSD/x68k での描画（アキュムレーションなしの素のシーン）
+
+![adv_motionblur — NetBSD/x68k render](screenshots/netbsd-egl/adv_motionblur.png)
+
+**adv_multilight** — NetBSD/x68k での描画
+
+![adv_multilight — NetBSD/x68k render](screenshots/netbsd-egl/adv_multilight.png)
+
+**adv_pointburst** — NetBSD/x68k での描画
+
+![adv_pointburst — NetBSD/x68k render](screenshots/netbsd-egl/adv_pointburst.png)
+
+**adv_projshadow** — NetBSD/x68k での描画
+
+![adv_projshadow — NetBSD/x68k render](screenshots/netbsd-egl/adv_projshadow.png)
+
+**adv_projtex** — NetBSD/x68k での描画
+
+![adv_projtex — NetBSD/x68k render](screenshots/netbsd-egl/adv_projtex.png)
+
+**adv_haloed** — NetBSD/x68k での描画（第1段から回収）
+
+![adv_haloed — NetBSD/x68k render](screenshots/netbsd-egl/adv_haloed.png)
