@@ -97,10 +97,14 @@ endforeach()
 # shim header. See docs/egl-shim.md.
 option(REDBOOK_EGL_SHIM
   "Also build <sample>_egl targets against the EGL offscreen GLUT shim" OFF)
-set(REDBOOK_EGL_SHIM_SAMPLES "hello;lines;smooth;cube;planet;alpha;checker;colormat;light;material;model" CACHE STRING
-  "Samples to build with the EGL shim when REDBOOK_EGL_SHIM is ON")
+set(REDBOOK_EGL_SHIM_SAMPLES "" CACHE STRING
+  "Samples to build with the EGL shim when REDBOOK_EGL_SHIM is ON (empty = all samples)")
 
 if(REDBOOK_EGL_SHIM)
+  set(_egl_shim_samples ${REDBOOK_EGL_SHIM_SAMPLES})
+  if(NOT _egl_shim_samples)
+    set(_egl_shim_samples ${REDBOOK_SAMPLES})
+  endif()
   find_library(EGL_LIBRARY NAMES EGL REQUIRED)
   find_path(EGL_INCLUDE_DIR NAMES EGL/egl.h REQUIRED)
 
@@ -114,7 +118,7 @@ if(REDBOOK_EGL_SHIM)
     ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/include ${EGL_INCLUDE_DIR})
   target_link_libraries(rbglut_shim PUBLIC ${EGL_LIBRARY} ${REDBOOK_GL_LIBS})
 
-  foreach(sample IN LISTS REDBOOK_EGL_SHIM_SAMPLES)
+  foreach(sample IN LISTS _egl_shim_samples)
     if(REDBOOK_SAMPLES_FILTER AND NOT sample IN_LIST REDBOOK_SAMPLES_FILTER)
       continue()
     endif()
