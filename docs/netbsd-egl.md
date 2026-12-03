@@ -5,16 +5,19 @@ English | [日本語](netbsd-egl.ja.md)
 Verification dates: 2026-12-02 – 2026-12-03 (JST)
 Samples: first batch — `hello`, `lines`, `smooth`, `cube`, `planet`;
 second batch — `alpha`, `checker`, `colormat`, `light`, `material`,
-`model` (unmodified sources, built against the [EGL shim](egl-shim.md))
+`model`; third batch — `aargb`, `drawf`, `font`, `stroke`, `list`,
+`picksquare`, `bezcurve`, `clip`, `torus`, `double`, `robot`
+(unmodified sources, built against the [EGL shim](egl-shim.md))
 
 ## Conclusion
 
-**All eleven samples pass on NetBSD/x68k.** Rendered offscreen
+**All 22 samples pass on NetBSD/x68k.** Rendered offscreen
 through EGL's surfaceless platform and Mesa's software rasteriser
 (softpipe) on an ix68k guest (68030), the output matches the Ubuntu
-reference images both visually and statistically. `cube`, `alpha`
-and `checker` are pixel-identical. **11 of the 56 samples have now
-been rendered on NetBSD/x68k.**
+reference images both visually and statistically. `cube`, `alpha`,
+`checker`, `aargb`, `drawf`, `font`, `picksquare` and `torus` are
+pixel-identical. **22 of the 56 samples have now been rendered on
+NetBSD/x68k.**
 
 ## How this route was found
 
@@ -196,11 +199,129 @@ The images below are the actual output rendered on NetBSD/x68k
 
 ![model — NetBSD/x68k render](screenshots/netbsd-egl/model.png)
 
+## Results — third batch
+
+The third batch is Tier 1 of the priority queue drawn up after all
+56 samples were classified under the shim. It uses the current shim
+(Platonic-solid helpers added) and was verified the same way as the
+second batch: built on the Mac-hosted pix68k, run on ix68k.
+
+**All eleven samples pass**: every build and every run exited with
+rc = 0. Five are pixel-identical (`aargb`, `drawf`, `font`,
+`picksquare`, `torus`); the rest differ only in 1 px line and
+fill-edge rasterisation. Run times ranged from 6 min 56 s (`stroke`)
+to 22 min 20 s (`bezcurve`), with swap usage again staying at
+≈ 5 MB and no process killed.
+
+| Sample | Binary (bytes) | Run time | Output | Non-bg pixels (measured / reference) | Colours (measured / reference) | Differing pixels | Verdict |
+|---|---|---|---|---|---|---|---|
+| aargb | 33,356 | 7 min 00 s | 200×200 | 1.50% / 1.50% (600 px, count identical) | 8 / 8 | 0.00% | Pass — pixel-identical |
+| drawf | 32,256 | 7 min 14 s | 100×100 | 1.56% / 1.56% (156 px, count identical) | 2 / 2 | 0.00% | Pass — pixel-identical |
+| font | 33,908 | 14 min 23 s | 300×100 | 4.93% / 4.93% (1,479 px, count identical) | 2 / 2 | 0.00% | Pass — pixel-identical |
+| stroke | 33,908 | 6 min 56 s | 440×120 | 4.01% / 4.03% (2,119 / 2,127 px) | 2 / 2 | 1.96% | Pass |
+| list | 32,704 | 7 min 00 s | 650×50 | 10.08% / 10.85% (3,275 / 3,525 px) | 2 / 2 | 1.51% | Pass |
+| picksquare | 34,512 | 8 min 45 s | 100×100 | 88.44% / 88.44% (8,844 px, count identical) | 9 / 9 | 0.00% | Pass — pixel-identical |
+| bezcurve | 32,880 | 22 min 20 s | 500×500 | 0.27% / 0.27% (667 px, count identical) | 3 / 3 | 0.08% | Pass |
+| clip | 32,576 | 10 min 46 s | 500×500 | 0.67% / 0.68% (1,669 / 1,695 px) | 2 / 2 | 0.26% | Pass |
+| torus | 33,628 | 8 min 25 s | 200×200 | 4.21% / 4.21% (1,682 px, count identical) | 2 / 2 | 0.00% | Pass — pixel-identical |
+| double | 32,372 | 8 min 05 s | 250×250 | 25.00% / 25.00% (15,625 px, count identical) | 2 / 2 | 0.80% | Pass |
+| robot | 32,800 | 9 min 46 s | 500×500 | 0.61% / 0.61% (1,526 / 1,516 px) | 2 / 2 | 0.01% | Pass |
+
+Per-sample notes:
+
+* **aargb** — anti-aliased green and blue lines forming an X;
+  **zero differing pixels**.
+* **drawf** — bitmap text; **zero differing pixels**.
+* **font** — bitmap text ("OpenGL" glyphs); **zero differing
+  pixels**.
+* **stroke** — stroke-font text in two rows; 8 fewer non-background
+  pixels than the reference and the bounding box's top edge shifted
+  by 1 px — a stroke-line rasterisation difference.
+* **list** — a row of red triangles and a horizontal line (the
+  display-list sample); 250 fewer non-background pixels, bounding
+  box height 24 px vs the reference's 25 px — 1 px at the bottom
+  edge of the triangle fill; the composition is visually identical.
+* **picksquare** — a 3×3 grid of coloured squares; **zero differing
+  pixels**.
+* **bezcurve** — Bézier curve with its control points; counts,
+  colours and bounding box identical, the 0.08% difference is
+  rounding of pixel positions along the curve.
+* **clip** — a quarter dome of a clipped wireframe sphere; 26 fewer
+  non-background pixels and the bounding box's left edge shifted by
+  1 px — sphere wireframe rasterisation.
+* **torus** — wireframe torus; **zero differing pixels**.
+* **double** — the white square at its rest angle. Its PPM output
+  is MD5-identical to the first batch's `hello` output (the same
+  still image), and its bounding box is swapped by 1 px in x/y,
+  the same tendency as `hello`.
+* **robot** — wireframe robot arm at its rest pose; 10 more
+  non-background pixels than the reference, the smallest difference
+  of the batch at 0.01%.
+
+Run-host note: this batch still ran on ix68k. From the next batch
+(Tier 2, the texture samples) the run host switches to **pix68k
+with its 68030 CPU** (12 MB RAM + ≈ 288 MB swap, headless): the
+68030 pmap path has no level-2 block cap, so the panic that blocks
+the 68060 path does not occur, and it measured about six times
+faster than ix68k on `hello`.
+
+### Renders — third batch
+
+The images below are the actual output rendered on NetBSD/x68k
+(ix68k guest, Mesa softpipe), one per sample.
+
+**aargb** — rendered on NetBSD/x68k
+
+![aargb — NetBSD/x68k render](screenshots/netbsd-egl/aargb.png)
+
+**drawf** — rendered on NetBSD/x68k
+
+![drawf — NetBSD/x68k render](screenshots/netbsd-egl/drawf.png)
+
+**font** — rendered on NetBSD/x68k
+
+![font — NetBSD/x68k render](screenshots/netbsd-egl/font.png)
+
+**stroke** — rendered on NetBSD/x68k
+
+![stroke — NetBSD/x68k render](screenshots/netbsd-egl/stroke.png)
+
+**list** — rendered on NetBSD/x68k
+
+![list — NetBSD/x68k render](screenshots/netbsd-egl/list.png)
+
+**picksquare** — rendered on NetBSD/x68k
+
+![picksquare — NetBSD/x68k render](screenshots/netbsd-egl/picksquare.png)
+
+**bezcurve** — rendered on NetBSD/x68k
+
+![bezcurve — NetBSD/x68k render](screenshots/netbsd-egl/bezcurve.png)
+
+**clip** — rendered on NetBSD/x68k
+
+![clip — NetBSD/x68k render](screenshots/netbsd-egl/clip.png)
+
+**torus** — rendered on NetBSD/x68k
+
+![torus — NetBSD/x68k render](screenshots/netbsd-egl/torus.png)
+
+**double** — rendered on NetBSD/x68k
+
+![double — NetBSD/x68k render](screenshots/netbsd-egl/double.png)
+
+**robot** — rendered on NetBSD/x68k
+
+![robot — NetBSD/x68k render](screenshots/netbsd-egl/robot.png)
+
 ## Notes and cautions
 
-* **Do not run these binaries on pix68k.** Context creation resets
-  that machine (see above); pix68k is used as a build host only.
-  ix68k or real hardware is the run target.
+* **Do not run these binaries on pix68k with its 68060 CPU.**
+  Context creation resets that machine (see above); in that
+  configuration pix68k is used as a build host only. ix68k or real
+  hardware is the run target — and, from Tier 2 of the queue
+  onward, pix68k with its 68030 CPU (see the third batch's
+  run-host note).
 * **Prepare generous swap first.** 12 MB of RAM is not the problem by
   itself — Mesa's context creation wants roughly 60 MB of backing.
   ≈ 288 MB of total swap is the verified-working configuration.
