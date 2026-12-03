@@ -132,6 +132,20 @@ void glutWireTorus(GLdouble innerRadius, GLdouble outerRadius,
                    GLint nsides, GLint rings);
 void glutSolidTorus(GLdouble innerRadius, GLdouble outerRadius,
                     GLint nsides, GLint rings);
+/* Teapot: the implementation is imported from freeglut 3.4.0
+ * (egl-shim/fg_teapot.c with the unmodified data header
+ * egl-shim/fg_teapot_data.h) and is used under freeglut's license —
+ * see egl-shim/NOTICE.md for the attribution and the list of shim-side
+ * modifications. The geometry is freeglut's own Bézier-patch
+ * evaluation of the Utah teapot, so the picture matches the real
+ * freeglut/GLUT builds. The teacup and teaspoon entry points are
+ * freeglut extensions defined in the same imported file. */
+void glutWireTeapot(GLdouble size);
+void glutSolidTeapot(GLdouble size);
+void glutWireTeacup(GLdouble size);
+void glutSolidTeacup(GLdouble size);
+void glutWireTeaspoon(GLdouble size);
+void glutSolidTeaspoon(GLdouble size);
 
 #ifdef __cplusplus
 }

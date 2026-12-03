@@ -104,7 +104,12 @@ if(REDBOOK_EGL_SHIM)
   find_library(EGL_LIBRARY NAMES EGL REQUIRED)
   find_path(EGL_INCLUDE_DIR NAMES EGL/egl.h REQUIRED)
 
-  add_library(rbglut_shim STATIC ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/glut_shim.c)
+  # fg_teapot.c is freeglut 3.4.0's teapot implementation, imported
+  # under freeglut's license (see egl-shim/NOTICE.md); it provides
+  # glutSolidTeapot / glutWireTeapot on top of glut_shim.c.
+  add_library(rbglut_shim STATIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/glut_shim.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/fg_teapot.c)
   target_include_directories(rbglut_shim PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/include ${EGL_INCLUDE_DIR})
   target_link_libraries(rbglut_shim PUBLIC ${EGL_LIBRARY} ${REDBOOK_GL_LIBS})
