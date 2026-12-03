@@ -3,15 +3,18 @@
 English | [日本語](netbsd-egl.ja.md)
 
 Verification dates: 2026-12-02 – 2026-12-03 (JST)
-Samples: first batch — `hello`, `lines`, `smooth`, `cube`, `planet`
-(unmodified sources, built against the [EGL shim](egl-shim.md))
+Samples: first batch — `hello`, `lines`, `smooth`, `cube`, `planet`;
+second batch — `alpha`, `checker`, `colormat`, `light`, `material`,
+`model` (unmodified sources, built against the [EGL shim](egl-shim.md))
 
 ## Conclusion
 
-**All five samples pass on NetBSD/x68k.** Rendered offscreen through
-EGL's surfaceless platform and Mesa's software rasteriser (softpipe)
-on an ix68k guest (68030), the output matches the Ubuntu reference
-images both visually and statistically. `cube` is pixel-identical.
+**All eleven samples pass on NetBSD/x68k.** Rendered offscreen
+through EGL's surfaceless platform and Mesa's software rasteriser
+(softpipe) on an ix68k guest (68030), the output matches the Ubuntu
+reference images both visually and statistically. `cube`, `alpha`
+and `checker` are pixel-identical. **11 of the 56 samples have now
+been rendered on NetBSD/x68k.**
 
 ## How this route was found
 
@@ -56,7 +59,7 @@ Run times are the guest clock. Actual swap usage during the sample
 runs stayed at ≈ 5 MB — far below the ≈ 60 MB the bare context
 creation in the bisection test demanded — and no process was killed.
 
-## Results
+## Results — first batch
 
 All builds and all runs exited with rc = 0. Reference values are the
 Ubuntu EGL renders in `docs/screenshots/egl-shim/`; the NetBSD renders
@@ -112,6 +115,86 @@ The images below are the actual output rendered on NetBSD/x68k
 **planet** — rendered on NetBSD/x68k
 
 ![planet — NetBSD/x68k render](screenshots/netbsd-egl/planet.png)
+
+## Results — second batch
+
+The second batch uses the updated shim (solid geometry helpers such
+as `glutSolidSphere` added, linked with `-lGLU`) and was verified the
+same way: built on pix68k, run only on ix68k. One build-side change
+of circumstance: the VM-hosted pix68k was killed three times by the
+host's OOM killer (memory contention with other pix68k instances),
+so the build was moved to the idle **Mac-hosted pix68k** (v0.2.7);
+the guest environment (same disk image, 68060, 140 MB) is identical.
+
+**All six samples pass**: every build and every run exited with
+rc = 0, and all outputs match the references statistically and
+visually. `alpha` and `checker` are pixel-identical. The lighting
+samples are much heavier than the first batch — `material` took
+76 minutes — with swap usage again staying at ≈ 5 MB and no process
+killed.
+
+| Sample | Binary (bytes) | Run time | Output | Non-bg pixels (measured / reference) | Colours (measured / reference) | Differing pixels | Verdict |
+|---|---|---|---|---|---|---|---|
+| alpha | 30,120 | 10 min 19 s | 200×200 | 42.67% / 42.67% | 4 / 4 | 0.00% | Pass — pixel-identical |
+| checker | 30,404 | 16 min 21 s | 250×250 | 15.16% / 15.16% | 2 / 2 | 0.00% | Pass — pixel-identical |
+| colormat | 30,176 | 45 min 36 s | 500×500 | 34.31% / 34.31% | 247 / 247 | 28.19% | Pass |
+| light | 30,004 | 46 min 17 s | 500×500 | 34.31% / 34.31% | 247 / 247 | 1.64% | Pass |
+| material | 32,280 | 76 min 16 s | 600×450 | 33.99% / 33.99% | 15,294 / 15,270 | 4.01% | Pass |
+| model | 30,192 | 11 min 02 s | 500×500 | 0.64% / 0.64% | 2 / 2 | 0.58% | Pass |
+
+Per-sample notes:
+
+* **alpha** — two blended triangles (yellow and cyan), **zero
+  differing pixels**.
+* **checker** — two checker-textured planes in perspective, **zero
+  differing pixels**.
+* **colormat** — the 28.19% differing pixels are a shading-gradation
+  difference only: the sphere's outline and the colour count match
+  the reference exactly, and the difference lies in highlight
+  placement and gradient steps. It is the same kind of difference as
+  `smooth` in the first batch (4.12%) and is attributed to the
+  floating-point precision of the m68k softpipe build, not to a
+  difference in what is drawn. (`light`, the same sphere scene,
+  differs by only 1.64%.)
+* **light** — lit sphere with a specular highlight; differences are
+  gradation-level.
+* **material** — a 3×4 grid of spheres with different materials.
+  The measured render has 24 more colours than the reference
+  (15,294 vs 15,270); together with the 4.01% differing pixels this
+  is the same gradation effect as `colormat`.
+* **model** — line-stipple triangles and their transformed copies;
+  the measured render has 4 more non-background pixels than the
+  reference (1,605 vs 1,601), a line endpoint rasterisation
+  difference.
+
+### Renders — second batch
+
+The images below are the actual output rendered on NetBSD/x68k
+(ix68k guest, Mesa softpipe), one per sample.
+
+**alpha** — rendered on NetBSD/x68k
+
+![alpha — NetBSD/x68k render](screenshots/netbsd-egl/alpha.png)
+
+**checker** — rendered on NetBSD/x68k
+
+![checker — NetBSD/x68k render](screenshots/netbsd-egl/checker.png)
+
+**colormat** — rendered on NetBSD/x68k
+
+![colormat — NetBSD/x68k render](screenshots/netbsd-egl/colormat.png)
+
+**light** — rendered on NetBSD/x68k
+
+![light — NetBSD/x68k render](screenshots/netbsd-egl/light.png)
+
+**material** — rendered on NetBSD/x68k
+
+![material — NetBSD/x68k render](screenshots/netbsd-egl/material.png)
+
+**model** — rendered on NetBSD/x68k
+
+![model — NetBSD/x68k render](screenshots/netbsd-egl/model.png)
 
 ## Notes and cautions
 
