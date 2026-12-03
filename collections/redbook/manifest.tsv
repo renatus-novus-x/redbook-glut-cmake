@@ -1,0 +1,62 @@
+# Red Book (OpenGL Programming Guide, Version 1.1) GLUT samples.
+# Placeholder manifest: the 56 samples stay where they are -- they are
+# fetched and built by the repository root project (../../samples.txt,
+# ../../cmake/FetchRedBook.cmake); this file only reserves the
+# collections/redbook/ slot so all collections share one layout.
+name	entity	notes
+aaindex	redbook.zip (fetched by root project)	see ../../docs/
+aapoly	redbook.zip (fetched by root project)	see ../../docs/
+aargb	redbook.zip (fetched by root project)	see ../../docs/
+accanti	redbook.zip (fetched by root project)	see ../../docs/
+accpersp	redbook.zip (fetched by root project)	see ../../docs/
+alpha	redbook.zip (fetched by root project)	see ../../docs/
+alpha3D	redbook.zip (fetched by root project)	see ../../docs/
+bezcurve	redbook.zip (fetched by root project)	see ../../docs/
+bezmesh	redbook.zip (fetched by root project)	see ../../docs/
+bezsurf	redbook.zip (fetched by root project)	see ../../docs/
+checker	redbook.zip (fetched by root project)	see ../../docs/
+clip	redbook.zip (fetched by root project)	see ../../docs/
+colormat	redbook.zip (fetched by root project)	see ../../docs/
+cube	redbook.zip (fetched by root project)	see ../../docs/
+dof	redbook.zip (fetched by root project)	see ../../docs/
+double	redbook.zip (fetched by root project)	see ../../docs/
+drawf	redbook.zip (fetched by root project)	see ../../docs/
+feedback	redbook.zip (fetched by root project)	see ../../docs/
+fog	redbook.zip (fetched by root project)	see ../../docs/
+fogindex	redbook.zip (fetched by root project)	see ../../docs/
+font	redbook.zip (fetched by root project)	see ../../docs/
+hello	redbook.zip (fetched by root project)	see ../../docs/
+image	redbook.zip (fetched by root project)	see ../../docs/
+light	redbook.zip (fetched by root project)	see ../../docs/
+lines	redbook.zip (fetched by root project)	see ../../docs/
+list	redbook.zip (fetched by root project)	see ../../docs/
+material	redbook.zip (fetched by root project)	see ../../docs/
+mipmap	redbook.zip (fetched by root project)	see ../../docs/
+model	redbook.zip (fetched by root project)	see ../../docs/
+movelight	redbook.zip (fetched by root project)	see ../../docs/
+pickdepth	redbook.zip (fetched by root project)	see ../../docs/
+picksquare	redbook.zip (fetched by root project)	see ../../docs/
+planet	redbook.zip (fetched by root project)	see ../../docs/
+polyoff	redbook.zip (fetched by root project)	see ../../docs/
+polys	redbook.zip (fetched by root project)	see ../../docs/
+quadric	redbook.zip (fetched by root project)	see ../../docs/
+robot	redbook.zip (fetched by root project)	see ../../docs/
+scene	redbook.zip (fetched by root project)	see ../../docs/
+select	redbook.zip (fetched by root project)	see ../../docs/
+smooth	redbook.zip (fetched by root project)	see ../../docs/
+stencil	redbook.zip (fetched by root project)	see ../../docs/
+stroke	redbook.zip (fetched by root project)	see ../../docs/
+surface	redbook.zip (fetched by root project)	see ../../docs/
+teapots	redbook.zip (fetched by root project)	see ../../docs/
+tess	redbook.zip (fetched by root project)	see ../../docs/
+tesswind	redbook.zip (fetched by root project)	see ../../docs/
+texbind	redbook.zip (fetched by root project)	see ../../docs/
+texgen	redbook.zip (fetched by root project)	see ../../docs/
+texprox	redbook.zip (fetched by root project)	see ../../docs/
+texsub	redbook.zip (fetched by root project)	see ../../docs/
+texturesurf	redbook.zip (fetched by root project)	see ../../docs/
+torus	redbook.zip (fetched by root project)	see ../../docs/
+trim	redbook.zip (fetched by root project)	see ../../docs/
+unproject	redbook.zip (fetched by root project)	see ../../docs/
+varray	redbook.zip (fetched by root project)	see ../../docs/
+wrap	redbook.zip (fetched by root project)	see ../../docs/
