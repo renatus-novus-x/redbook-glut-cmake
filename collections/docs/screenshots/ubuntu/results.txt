@@ -1,0 +1,92 @@
+adv97_accconvolve	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv97_accconvolve):  ERROR:  Internal error <FBConfig with necessary capabilities 
+adv97_accumaa	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv97_accumaa):  ERROR:  Internal error <FBConfig with necessary capabilities not 
+adv97_alphablend	ok	
+adv97_alphablendnosort	ok	
+adv97_billboard	ok	
+adv97_bubble	exit(rc=1)	data/cv.rgb: No such file or directory
+adv97_bump	exit(rc=1)	data/ogllogo.bw: No such file or directory
+adv97_chromakey	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv97_chromakey):  ERROR:  Internal error <FBConfig with necessary capabilities no
+adv97_chromakey_fancy	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv97_chromakey_fancy):  ERROR:  Internal error <FBConfig with necessary capabilit
+adv97_cloud	ok	
+adv97_cloudl	ok	
+adv97_complexity	ok	
+adv97_csg	ok	
+adv97_decal	ok	(8 bits of stencil available in this visual)
+adv97_dissolve	ok	
+adv97_explode	ok	
+adv97_fire	ok	
+adv97_genspheremap	blank	
+adv97_highlight	ok	
+adv97_interp	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv97_interp):  ERROR:  Internal error <FBConfig with necessary capabilities not f
+adv97_lightmap	ok	Keyboard Commands
+adv97_lightp	ok	
+adv97_line	ok	Keyboard commands:
+adv97_multiaccumaa	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv97_multiaccumaa):  ERROR:  Internal error <FBConfig with necessary capabilities
+adv97_multialphablend	ok	
+adv97_multialphablendnosort	ok	
+adv97_multimirror	ok	
+adv97_multiscreendoor	ok	
+adv97_multispheremap	ok	
+adv97_noise	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv97_noise):  ERROR:  Internal error <FBConfig with necessary capabilities not fo
+adv97_nthsurfdemo	ok	(8 bits of stencil available in this visual)
+adv97_paint	blank	
+adv97_projtex	ok	
+adv97_sbias	blank	
+adv97_screendoor	ok	
+adv97_smoke	ok	
+adv97_softshadow2	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv97_softshadow2):  ERROR:  Internal error <FBConfig with necessary capabilities 
+adv97_spectral	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv97_spectral):  ERROR:  Internal error <FBConfig with necessary capabilities not
+adv97_tess	ok	
+adv97_texgen	ok	
+adv97_texmovie	ok	
+adv97_texpage	ok	
+adv97_textile	ok	tile(yes) border(yes) filter(LINEAR_MIPMAP_LINEAR, LINEAR) wrap(CLAMP)
+adv97_underwater	ok	
+adv97_usespheremap	ok	
+adv97_vapor	ok	
+adv97_volume	exit(rc=1)	data/skull/skull0.la: No such file or directory
+adv97_warp	ok	
+adv97_water	ok	
+adv97_zcomposite	blank	
+adv_accumaa	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv_accumaa):  ERROR:  Internal error <FBConfig with necessary capabilities not fo
+adv_af_depthcue	ok	
+adv_af_teapots	ok	
+adv_boundary	ok	
+adv_comp	ok	
+adv_convolve	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv_convolve):  ERROR:  Internal error <FBConfig with necessary capabilities not f
+adv_csg	ok	
+adv_decal	ok	
+adv_dissolve	ok	
+adv_envmap	ok	
+adv_envphong	ok	
+adv_field	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv_field):  ERROR:  Internal error <FBConfig with necessary capabilities not foun
+adv_genmipmap	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv_genmipmap):  ERROR:  Internal error <FBConfig with necessary capabilities not 
+adv_haloed	ok	
+adv_hello2rts	ok	
+adv_hiddenline	ok	
+adv_imgproc	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv_imgproc):  ERROR:  Internal error <FBConfig with necessary capabilities not fo
+adv_mipmap_lines	ok	
+adv_motionblur	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv_motionblur):  ERROR:  Internal error <FBConfig with necessary capabilities not
+adv_multilight	ok	
+adv_occlude	exit(rc=1)	Your OpenGL implementation lacks support for
+adv_pointburst	ok	
+adv_projshadow	ok	
+adv_projtex	ok	
+adv_rasonly	ok	
+adv_redblue_stereo	ok	
+adv_sgiflag	ok	
+adv_shadowfun	ok	
+adv_shadowmap	ok	shadowmap: uses several OpenGL extensions to operate fully:
+adv_shadowvol	ok	
+adv_silhouette	ok	
+adv_softshadow	exit(rc=1)	freeglut (/home/hatch/workspace/x68k/github/redbook-glut-cmake/build-advanced/adv_softshadow):  ERROR:  Internal error <FBConfig with necessary capabilities not
+adv_tess	ok	
+adv_textext	blank	
+adv_textile	ok	tile(yes) border(yes) filter(LINEAR_MIPMAP_LINEAR, LINEAR) wrap(CLAMP)
+adv_textrim	ok	
+adv_texwinalign	ok	
+adv_tvertex	ok	
+adv_videoresize	ok	
+adv_vox	ok	
+adv_warp	ok	
+adv_zcomposite	ok	
