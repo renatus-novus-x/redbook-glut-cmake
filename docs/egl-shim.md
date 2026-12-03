@@ -22,7 +22,8 @@ can be checked on a machine that has no usable window system.
   subset of the API the samples use. Putting `egl-shim/include` **first**
   on the include path makes a sample's `#include <GL/glut.h>` pick the
   shim instead of a real GLUT. No sample source is changed.
-* `egl-shim/glut_shim.c` — the whole implementation, one C99 file.
+* `egl-shim/glut_shim.c` — the shim implementation proper, one C99
+  file (the teapot lives in its own imported file, below).
   * `glutCreateWindow()` performs the EGL setup: platform display
     (surfaceless preferred), `eglInitialize`, `eglChooseConfig`
     (pbuffer-capable RGB; depth/stencil/alpha added when the sample's
@@ -52,6 +53,26 @@ can be checked on a machine that has no usable window system.
     plus `glutSolidCube()`, `glutWireCone()` / `glutSolidCone()` (GLU
     quadrics) and `glutWireTorus()` / `glutSolidTorus()` (own
     tessellation) for later batches.
+  * Platonic solids (`glutWire/SolidTetrahedron`,
+    `glutWire/SolidOctahedron`, `glutWire/SolidIcosahedron`) share one
+    table-driven implementation; the octahedron is the one the samples
+    use (`accanti` / `accpersp`). The dodecahedron is deliberately
+    omitted: no sample uses it, and its face table is the error-prone
+    one. `glutSetColor()` is a no-op stub so the colour-index samples
+    still link.
+  * The teapot — `glutSolidTeapot()` / `glutWireTeapot()`, plus
+    freeglut's teacup and teaspoon entry points from the same file —
+    is **imported from freeglut 3.4.0**: `egl-shim/fg_teapot.c` with
+    the byte-identical data header `egl-shim/fg_teapot_data.h`. The
+    import keeps freeglut's copyright and permission notices
+    verbatim, lists the shim-side modifications in a marked note
+    inside the file, and is attributed in `egl-shim/NOTICE.md`.
+    Because the geometry is freeglut's own Bézier-patch evaluation,
+    the teapot matches the freeglut/GLUT reference builds.
+  * The pixel readback first drains any GL error the sample itself
+    left pending (the accumulation samples raise `GL_INVALID_OPERATION`
+    from every `glAccum()` call); a stale error must not fail the
+    readback.
   * Output path: environment variable `RB_SHIM_OUT`, else
     `<window title>.ppm` (any directory part of the title is stripped,
     so samples that pass `argv[0]` as the title are safe).
@@ -80,9 +101,11 @@ cmake --build build-egl
 ```
 
 `REDBOOK_EGL_SHIM` defaults to **OFF** and only *adds* `<sample>_egl`
-targets (sample list in `REDBOOK_EGL_SHIM_SAMPLES`, default
-`hello;lines;smooth;cube;planet;alpha;checker;colormat;light;material;model`).
-The normal 56 targets are untouched;
+targets. `REDBOOK_EGL_SHIM_SAMPLES` selects which samples get a shim
+target; since the full classification below it defaults to **empty,
+meaning all 56 samples** (an explicit list such as
+`-DREDBOOK_EGL_SHIM_SAMPLES="hello;cube"` still works and builds only
+those). The normal 56 targets are untouched;
 a default configure/build was re-verified after adding the option
 (56/56 build, no `_egl` targets).
 
@@ -130,6 +153,163 @@ and proportions. Images are in `docs/screenshots/egl-shim/`
 been done yet; it is expected to follow the first batch's route
 (build on pix68k, run on ix68k).
 
+## Full 56-sample classification (2026-12-03)
+
+All 56 samples were built against the shim and run once on this VM
+(same headless EGL environment as above), to map out how far the shim
+path reaches before running more samples on NetBSD/x68k. Classes:
+
+* **A** — the initial frame is a meaningful picture; a NetBSD run
+  candidate. (48 samples)
+* **B** — runs, but the initial frame is blank or incidental *by the
+  sample's own design* (input-driven or stdout-driven). (3)
+* **C** — runs to completion and even produces an approximation image,
+  but the sample requests a feature no EGL config can provide
+  (colour-index visual, accumulation buffer), so the picture is not
+  the one the sample demonstrates. (5)
+* **D** — does not link: a GLUT function the shim does not implement.
+  (0 — the three former members were resolved by the freeglut teapot
+  import, see below.)
+
+Build result: **56/56** shim targets build (before the teapot import
+it was 53/56, with `teapots` / `texgen` / `dof` failing to link on
+`glutSolidTeapot`). Every sample exited 0. A-class images are in
+`docs/screenshots/egl-shim/` (48 PNGs, plus the class-C `dof`
+approximation frame).
+
+| sample | class | size | non-bg pixels | colours | note |
+|---|---|---|---|---|---|
+| aaindex | C | 200×200 | 600 (1.50%) | 2 | Requests `GLUT_INDEX`; no EGL config offers a colour-index visual. RGB fallback draws the two anti-aliased lines in the current colour — the colour-index ramp is lost. |
+| aapoly | A | 200×200 | 3,676 (9.19%) | 3,673 | Blending-antialiased filled polygons. |
+| aargb | A | 200×200 | 600 (1.50%) | 8 | Anti-aliased lines with an RGB colour ramp (the RGB counterpart of aaindex). |
+| accanti | C | 250×250 | 26,890 (43.02%) | 172 | Requests `GLUT_ACCUM`; EGL/Mesa has no accumulation buffer, so `glAccum` is inert and the frame is a single jittered pass (torus, sphere, cube, octahedron) without the accumulated antialiasing. |
+| accpersp | C | 250×250 | 25,978 (41.56%) | 156 | Same as accanti, with the perspective scene. |
+| alpha | A | 200×200 | 17,068 (42.67%) | 4 | (Batch 2, see above.) |
+| alpha3D | A | 500×500 | 24,050 (9.62%) | 1,130 | Two lit spheres and a cube with depth — initial frame of the idle-animated scene. |
+| bezcurve | A | 500×500 | 667 (0.27%) | 3 | Bézier curve with its control points. |
+| bezmesh | A | 500×500 | 42,349 (16.94%) | 237 | Lit Bézier mesh (evaluators + lighting). |
+| bezsurf | A | 500×500 | 3,680 (1.47%) | 2 | Wireframe Bézier surface. |
+| checker | A | 250×250 | 9,476 (15.16%) | 2 | (Batch 2, see above.) |
+| clip | A | 500×500 | 1,695 (0.68%) | 2 | Wire sphere cut by clipping planes. |
+| colormat | A | 500×500 | 85,784 (34.31%) | 247 | (Batch 2, see above.) |
+| cube | A | 500×500 | 964 (0.39%) | 2 | (Batch 1, see above.) |
+| dof | C | 400×400 | 22,381 (13.99%) | 5,064 | Builds and runs since the teapot import, but still requests `GLUT_ACCUM`: `glAccum` is inert, so the frame is a single jittered pass over the five-teapot row (red, gold, grey, green, cyan) without the accumulated depth-of-field blur. |
+| double | A | 250×250 | 15,625 (25.00%) | 2 | The spinning square at its rest angle; the animation is idle-driven, the still is the sample's content. |
+| drawf | A | 100×100 | 156 (1.56%) | 2 | `glBitmap` glyphs; the sample carries its own bitmap font data (no GLUT font API needed). |
+| feedback | B | 100×100 | 51 (0.51%) | 2 | The sample's real output is the feedback token dump on stdout; the framebuffer catches only a fragment of one glyph. |
+| fog | A | 500×500 | 24,480 (9.79%) | 2,128 | Five spheres receding into fog. |
+| fogindex | C | 500×500 | 8,560 (3.42%) | 75 | Requests `GLUT_INDEX`. RGB fallback: the wire spheres still fade toward the black fog colour, but the colour-index fog ramp the sample demonstrates cannot be reproduced. |
+| font | A | 300×100 | 1,479 (4.93%) | 2 | Bitmap text rows; the sample carries its own font bitmaps. |
+| hello | A | 250×250 | 15,625 (25.00%) | 2 | (Batch 1, see above.) |
+| image | A | 250×250 | 2,048 (3.28%) | 2 | `glDrawPixels` raster image (procedurally generated). |
+| light | A | 500×500 | 85,784 (34.31%) | 247 | (Batch 2, see above.) |
+| lines | A | 400×150 | 1,065 (1.77%) | 2 | (Batch 1, see above.) |
+| list | A | 650×50 | 3,525 (10.85%) | 2 | Display-list torus in a wide, short window. |
+| material | A | 600×450 | 91,776 (33.99%) | 15,270 | (Batch 2, see above.) |
+| mipmap | A | 500×500 | 77,618 (31.05%) | 7 | Textured quads at several depths, showing the mipmap levels. |
+| model | A | 500×500 | 1,601 (0.64%) | 2 | (Batch 2, see above.) |
+| movelight | A | 500×500 | 53,906 (21.56%) | 197 | Solid torus with the light-position marker cube (initial position; motion is mouse-driven). |
+| pickdepth | A | 200×200 | 25,000 (62.50%) | 4 | Three overlapping spheres; the scene renders statically (depth picking itself is mouse-driven). |
+| picksquare | A | 100×100 | 8,844 (88.44%) | 9 | Grid of coloured squares; picking is mouse-driven, the board renders statically. |
+| planet | A | 500×500 | 6,300 (2.52%) | 2 | (Batch 1, see above.) |
+| polyoff | A | 300×300 | 17,032 (18.92%) | 204 | Sphere with a polygon-offset wireframe overlay. |
+| polys | A | 350×150 | 17,370 (33.09%) | 2 | Stipple-masked polygons. |
+| quadric | A | 500×500 | 30,117 (12.05%) | 195 | Row of GLU quadrics (sphere, cylinder, disk, partial disk). |
+| robot | A | 500×500 | 1,516 (0.61%) | 2 | Wireframe robot arm at its rest pose (joint motion is keyboard-driven). |
+| scene | A | 500×500 | 69,111 (27.64%) | 205 | Lit scene — torus on a cone stand, sphere behind — exercising the shim's solid cone/torus/sphere. |
+| select | A | 200×200 | 1,017 (2.54%) | 5 | Selection-test scene renders statically; the hit list is produced on mouse clicks. |
+| smooth | A | 500×500 | 55,611 (22.24%) | 47,369 | (Batch 1, see above.) |
+| stencil | A | 400×400 | 29,363 (18.35%) | 4,919 | Blue sphere and yellow torus masked through the stencil buffer (the EGL config supplies stencil bits when `GLUT_STENCIL` is requested). |
+| stroke | A | 440×120 | 2,127 (4.03%) | 2 | Stroke-font text; the sample carries its own stroke letter data. |
+| surface | A | 500×500 | 79,870 (31.95%) | 229 | Lit NURBS surface (GLU NURBS). |
+| teapots | A | 500×600 | 61,678 (20.56%) | 17,454 | 24 teapots (4 columns × 6 rows), each with different material parameters, drawn by the imported freeglut `glutSolidTeapot`. Matches the Windows freeglut reference position for position. |
+| tess | A | 500×500 | 26,250 (10.50%) | 8,752 | Tessellated quad-with-hole and rainbow star (GLU tessellation). |
+| tesswind | A | 500×500 | 49,625 (19.85%) | 2 | Star polygons under the four winding rules. |
+| texbind | A | 250×250 | 9,476 (15.16%) | 3 | Two checker-textured quads (texture-object binding). |
+| texgen | A | 256×256 | 14,516 (22.15%) | 999 | Green teapot with red stripes — `glTexGen` object-linear coordinates over the sample's stripe texture, on the imported freeglut teapot. Matches the Windows reference. |
+| texprox | B | — | — | — | By design: the texture-proxy test runs in `init()`, prints its verdict on stdout, and `display()` is `exit(0)`. No frame exists. |
+| texsub | A | 250×250 | 9,476 (15.16%) | 2 | Checker texture with a replaced sub-image. |
+| texturesurf | A | 500×500 | 42,308 (16.92%) | 1,906 | Checker-textured Bézier surface. |
+| torus | A | 200×200 | 1,682 (4.21%) | 2 | Wireframe torus from the sample's own evaluator code. |
+| trim | A | 500×500 | 65,088 (26.04%) | 243 | Trimmed NURBS surface. |
+| unproject | B | 500×500 | 0 (0.00%) | 1 | `display()` only clears; points are plotted from the mouse callback, which never fires. |
+| varray | A | 350×350 | 45,000 (36.73%) | 20,733 | Two large triangles drawn through vertex arrays. |
+| wrap | A | 250×250 | 9,476 (15.16%) | 2 | Checker quads under the texture wrap modes. |
+
+### The teapot: imported from freeglut (2026-12-03)
+
+This section previously explained why the teapot was left
+unimplemented: `glutSolidTeapot` / `glutWireTeapot` need the Utah
+teapot's Bézier patch dataset (32 patches; 129 unique control points
+in freeglut's deduplicated form, 306 counting duplicates), the
+dataset was not present in this repository's reach, and reproducing
+it from memory risked a subtly deformed teapot — worse than none for
+screenshot comparison.
+
+The blocker was resolved by importing the implementation from a
+trusted source: **freeglut 3.4.0**'s own `src/fg_teapot.c` and
+`src/fg_teapot_data.h`, taken from the freeglut tree on this machine.
+The import follows freeglut's license strictly:
+
+* `fg_teapot_data.h` is a **byte-identical copy** (SHA-256 recorded
+  in `egl-shim/NOTICE.md`), including its data-provenance notes: the
+  data derives from the teaset archive uploaded by Juhana Kouhia,
+  who received the models from Philip Schneider in 1990.
+* `fg_teapot.c` keeps freeglut's copyright notice and permission
+  notice **verbatim** at the top of the file. The only changes are
+  the ones the shim structurally needs — the freeglut includes
+  replaced by plain `<GL/gl.h>` / `<math.h>` / `<string.h>`, the
+  `FREEGLUT_EXIT_IF_NOT_INITIALISED` guards and `FGAPIENTRY` markers
+  removed, and freeglut's geometry-submission helpers
+  (`fghDrawGeometrySolid` / `fghDrawGeometryWire`, in freeglut's
+  `fg_geometry.c`) implemented locally in immediate mode with the
+  same geometry — and they are listed in a clearly marked "Shim
+  modification note" inside the file, kept separate from the
+  original notice.
+* `egl-shim/NOTICE.md` records the attribution, reproduces the
+  license text verbatim, and states that the freeglut name is used
+  only to identify the source, not in promotion of this project.
+
+Result: the shim build is **56/56**; `teapots` and `texgen` are
+class A, verified against the Windows freeglut screenshots (the 24
+material teapots match position for position; the texgen teapot
+carries the same red stripes). `glutWireTeapot` — used by no sample —
+was smoke-tested separately and renders the wireframe teapot.
+`dof` now builds and runs but stays class C: it also requests
+`GLUT_ACCUM`, so its frame is one jittered pass without the
+accumulated depth-of-field blur.
+
+The font samples turned out not to need GLUT font functions at all:
+`font` and `drawf` carry their own bitmap data for `glBitmap()`, and
+`stroke` carries its own stroke-letter segments — all three are
+class A unmodified.
+
+### NetBSD run priority (next batches)
+
+NetBSD runs are slow (the first batch took 7–22 minutes per sample
+on ix68k/softpipe), so the A-class samples are ordered in tiers —
+static and cheap first, then by feature-verification value. Within a
+tier, smaller windows go first.
+
+* **Tier 1 — quick wins** (small windows, line/text/evaluator
+  basics): aargb, drawf, font, stroke, list, picksquare, bezcurve,
+  clip, torus, double, robot.
+* **Tier 2 — the texture family** (the texture path is so far
+  exercised on NetBSD only by checker): mipmap, texbind, texsub,
+  wrap, texturesurf, texgen (texture generation on the imported
+  freeglut teapot).
+* **Tier 3 — lighting / NURBS / tessellation value**: scene, surface,
+  trim, tess, tesswind, quadric, bezmesh, bezsurf, movelight, fog,
+  alpha3D, stencil, polys, polyoff, image, varray, aapoly,
+  pickdepth, select, teapots (the imported freeglut teapot at
+  500×600 — the heaviest window of the set).
+
+Not planned: class B (no picture to collect). Class D is now empty.
+The five class-C samples (aaindex, fogindex, accanti, accpersp, dof)
+could be run opportunistically at the lowest priority — the
+approximation frames still document how far the RGB fallback goes on
+NetBSD.
+
 ## NetBSD/x68k field verification (2026-12-02 – 2026-12-03)
 
 The first batch was also run on real NetBSD/x68k: built inside the
@@ -143,12 +323,14 @@ and per-sample numbers: [docs/netbsd-egl.md](netbsd-egl.md).
 
 Final NetBSD binaries are built inside the pix68k guest (68060, 128 MB)
 and carried over to ix68k, the same route that worked for the EGL
-bisection test program. Files needed — exactly two from this repository,
-plus the unmodified sample sources:
+bisection test program. Files needed — exactly four from this repository
+(two compile units, two headers), plus the unmodified sample sources:
 
 | file | role | compile unit |
 |---|---|---|
 | `egl-shim/glut_shim.c` | the shim implementation | compile once, link into every sample (or archive as a library) |
+| `egl-shim/fg_teapot.c` | freeglut teapot implementation, imported under freeglut's license (see `egl-shim/NOTICE.md`) | compile once, link into every sample alongside `glut_shim.o` |
+| `egl-shim/fg_teapot_data.h` | freeglut teapot data (unmodified copy) | not compiled separately; `fg_teapot.c` `#include`s it by relative path, so keep it in the same directory as `fg_teapot.c` |
 | `egl-shim/include/GL/glut.h` | shim header | not compiled; put `egl-shim/include` **first** on the include path |
 | `<sample>.c` (from redbook.zip, patched copies are fine) | the sample | one per executable |
 
@@ -161,10 +343,15 @@ CFLAGS="-O2 -I/path/to/egl-shim/include -I/usr/X11R7/include"
 LIBS="-L/usr/X11R7/lib -Wl,-R/usr/X11R7/lib -lEGL -lGL -lGLU -lm"
 
 $CC $CFLAGS -c glut_shim.c -o glut_shim.o
-$CC $CFLAGS -o hello_egl  hello.c  glut_shim.o $LIBS
-$CC $CFLAGS -o planet_egl planet.c glut_shim.o $LIBS
+$CC $CFLAGS -c fg_teapot.c -o fg_teapot.o
+$CC $CFLAGS -o hello_egl  hello.c  glut_shim.o fg_teapot.o $LIBS
+$CC $CFLAGS -o planet_egl planet.c glut_shim.o fg_teapot.o $LIBS
 # … same pattern for lines, smooth, cube
 ```
+
+The link line is unchanged by the teapot import (`-lEGL -lGL -lGLU
+-lm`); `fg_teapot.o` only needs the C library and libm alongside the
+GL calls it makes through the current context.
 
 Notes for the NetBSD run:
 
