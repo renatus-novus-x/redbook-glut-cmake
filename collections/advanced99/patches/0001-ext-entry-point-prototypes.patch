@@ -1,0 +1,119 @@
+--- a/advanced/haloed.c
++++ b/advanced/haloed.c
+@@ -3,6 +3,14 @@
+ 
+ /* Draw haloed lines. */
+ 
++/* redbook-glut-cmake: declare the EXT entry points used by this file
++   (for example glCopyTexImage2DEXT). <GL/glext.h> declares them only
++   when GL_GLEXT_PROTOTYPES is defined before the GL headers, and
++   modern compilers treat the resulting implicit declarations as
++   errors, so define it here. */
++#ifndef GL_GLEXT_PROTOTYPES
++#define GL_GLEXT_PROTOTYPES 1
++#endif
+ #include <GL/glut.h>
+ #include <math.h>
+ #include <stdlib.h>
+--- a/advanced/mipmap_lines.c
++++ b/advanced/mipmap_lines.c
+@@ -6,6 +6,14 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
++/* redbook-glut-cmake: declare the EXT entry points used by this file
++   (for example glCopyTexImage2DEXT). <GL/glext.h> declares them only
++   when GL_GLEXT_PROTOTYPES is defined before the GL headers, and
++   modern compilers treat the resulting implicit declarations as
++   errors, so define it here. */
++#ifndef GL_GLEXT_PROTOTYPES
++#define GL_GLEXT_PROTOTYPES 1
++#endif
+ #include <GL/glut.h>
+ #include "texture.h"
+ #include "izoom.h"
+--- a/advanced/occlude.c
++++ b/advanced/occlude.c
+@@ -24,6 +24,14 @@
+ #include <stdarg.h>
+ #include <string.h>
+ #include <stdio.h>
++/* redbook-glut-cmake: declare the EXT entry points used by this file
++   (for example glCopyTexImage2DEXT). <GL/glext.h> declares them only
++   when GL_GLEXT_PROTOTYPES is defined before the GL headers, and
++   modern compilers treat the resulting implicit declarations as
++   errors, so define it here. */
++#ifndef GL_GLEXT_PROTOTYPES
++#define GL_GLEXT_PROTOTYPES 1
++#endif
+ #include <GL/glut.h>
+ 
+ #define TORUS		1
+--- a/advanced/pointburst.c
++++ b/advanced/pointburst.c
+@@ -22,6 +22,14 @@
+ #include <math.h>       /* for cos(), sin(), and sqrt() */
+ #ifdef _WIN32
+ #include <windows.h>    /* for wglGetProcAddress */
++#endif
++/* redbook-glut-cmake: declare the EXT entry points used by this file
++   (for example glCopyTexImage2DEXT). <GL/glext.h> declares them only
++   when GL_GLEXT_PROTOTYPES is defined before the GL headers, and
++   modern compilers treat the resulting implicit declarations as
++   errors, so define it here. */
++#ifndef GL_GLEXT_PROTOTYPES
++#define GL_GLEXT_PROTOTYPES 1
+ #endif
+ #include <GL/glut.h>
+ 
+--- a/advanced/rts.c
++++ b/advanced/rts.c
+@@ -62,6 +62,14 @@
+ # endif
+ #endif
+ 
++/* redbook-glut-cmake: declare the EXT entry points used by this file
++   (for example glCopyTexImage2DEXT). <GL/glext.h> declares them only
++   when GL_GLEXT_PROTOTYPES is defined before the GL headers, and
++   modern compilers treat the resulting implicit declarations as
++   errors, so define it here. */
++#ifndef GL_GLEXT_PROTOTYPES
++#define GL_GLEXT_PROTOTYPES 1
++#endif
+ #include "rtshadow.h"
+ 
+ /* The "real time shadows" (RTS) library code requires the GLU 1.2
+--- a/advanced/shadowmap.c
++++ b/advanced/shadowmap.c
+@@ -6,6 +6,14 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <math.h>
++/* redbook-glut-cmake: declare the EXT entry points used by this file
++   (for example glCopyTexImage2DEXT). <GL/glext.h> declares them only
++   when GL_GLEXT_PROTOTYPES is defined before the GL headers, and
++   modern compilers treat the resulting implicit declarations as
++   errors, so define it here. */
++#ifndef GL_GLEXT_PROTOTYPES
++#define GL_GLEXT_PROTOTYPES 1
++#endif
+ #include <GL/glut.h>
+ 
+ /* This program demonstrates shadows on IR using single pass projective
+--- a/advanced/vox.c
++++ b/advanced/vox.c
+@@ -58,6 +58,14 @@
+ #include <string.h>
+ #include <math.h>
+ 
++/* redbook-glut-cmake: declare the EXT entry points used by this file
++   (for example glCopyTexImage2DEXT). <GL/glext.h> declares them only
++   when GL_GLEXT_PROTOTYPES is defined before the GL headers, and
++   modern compilers treat the resulting implicit declarations as
++   errors, so define it here. */
++#ifndef GL_GLEXT_PROTOTYPES
++#define GL_GLEXT_PROTOTYPES 1
++#endif
+ #include <GL/glut.h>
+ 
+ #define ABS(a)   (((a) >= 0) ? (a) : -(a))
