@@ -356,6 +356,13 @@ void glutSetWindowTitle(const char *title)
     }
 }
 
+void glutSetColor(int index, GLfloat red, GLfloat green, GLfloat blue)
+{
+    /* Colour-index mode is not supported (see rb_egl_setup): the palette
+     * has no effect on RGB rendering. */
+    (void)index; (void)red; (void)green; (void)blue;
+}
+
 int glutCreateMenu(void (*func)(int)) { (void)func; return 0; }
 void glutAddMenuEntry(const char *label, int value)
 {

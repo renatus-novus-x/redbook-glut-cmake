@@ -112,6 +112,10 @@ void glutSwapBuffers(void);
 /* --- Miscellaneous ------------------------------------------------------- */
 int  glutGet(GLenum query);
 void glutSetWindowTitle(const char *title);
+/* Colour-index palette entry: accepted and ignored (the shim always
+ * renders RGB; EGL/Mesa offers no colour-index config). Declared so the
+ * colour-index samples (aaindex, fogindex) still link. */
+void glutSetColor(int index, GLfloat red, GLfloat green, GLfloat blue);
 int  glutCreateMenu(void (*func)(int value)); /* stub, returns 0 */
 void glutAddMenuEntry(const char *label, int value); /* stub */
 void glutAttachMenu(int button);                     /* stub */
