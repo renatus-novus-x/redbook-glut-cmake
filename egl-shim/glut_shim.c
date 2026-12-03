@@ -62,6 +62,10 @@ static void (*rb_keyboard_cb)(unsigned char, int, int) = NULL;
 static void (*rb_special_cb)(int, int, int) = NULL;
 static void (*rb_mouse_cb)(int, int, int, int) = NULL;
 static void (*rb_idle_cb)(void) = NULL;
+static void (*rb_visibility_cb)(int) = NULL;
+static void (*rb_timer_cb)(int) = NULL;
+static int rb_timer_value = 0;
+static int rb_current_menu = 0;
 
 static EGLDisplay rb_dpy = EGL_NO_DISPLAY;
 static EGLConfig  rb_config = NULL;
@@ -101,6 +105,30 @@ static EGLDisplay rb_get_display(void)
     return eglGetDisplay(EGL_DEFAULT_DISPLAY);
 }
 
+/* Build the strict EGL config attribute list for the requested
+ * display mode. This is both the first choice tried by rb_egl_setup()
+ * and the list the GLUT_DISPLAY_MODE_POSSIBLE probe tests. */
+static void rb_mode_attribs(EGLint *attribs, int *count)
+{
+    int n = 0;
+    attribs[n++] = EGL_SURFACE_TYPE;    attribs[n++] = EGL_PBUFFER_BIT;
+    attribs[n++] = EGL_RENDERABLE_TYPE; attribs[n++] = EGL_OPENGL_BIT;
+    attribs[n++] = EGL_RED_SIZE;        attribs[n++] = 8;
+    attribs[n++] = EGL_GREEN_SIZE;      attribs[n++] = 8;
+    attribs[n++] = EGL_BLUE_SIZE;       attribs[n++] = 8;
+    if (rb_display_mode & GLUT_ALPHA) {
+        attribs[n++] = EGL_ALPHA_SIZE;  attribs[n++] = 8;
+    }
+    if (rb_display_mode & GLUT_DEPTH) {
+        attribs[n++] = EGL_DEPTH_SIZE;  attribs[n++] = 24;
+    }
+    if (rb_display_mode & GLUT_STENCIL) {
+        attribs[n++] = EGL_STENCIL_SIZE; attribs[n++] = 8;
+    }
+    attribs[n++] = EGL_NONE;
+    *count = n;
+}
+
 static int rb_egl_setup(void)
 {
     EGLint major = 0, minor = 0;
@@ -130,21 +158,7 @@ static int rb_egl_setup(void)
     if (rb_display_mode & GLUT_STEREO)
         rb_warn_ignored("GLUT_STEREO");
 
-    attribs[n++] = EGL_SURFACE_TYPE;    attribs[n++] = EGL_PBUFFER_BIT;
-    attribs[n++] = EGL_RENDERABLE_TYPE; attribs[n++] = EGL_OPENGL_BIT;
-    attribs[n++] = EGL_RED_SIZE;        attribs[n++] = 8;
-    attribs[n++] = EGL_GREEN_SIZE;      attribs[n++] = 8;
-    attribs[n++] = EGL_BLUE_SIZE;       attribs[n++] = 8;
-    if (rb_display_mode & GLUT_ALPHA) {
-        attribs[n++] = EGL_ALPHA_SIZE;  attribs[n++] = 8;
-    }
-    if (rb_display_mode & GLUT_DEPTH) {
-        attribs[n++] = EGL_DEPTH_SIZE;  attribs[n++] = 24;
-    }
-    if (rb_display_mode & GLUT_STENCIL) {
-        attribs[n++] = EGL_STENCIL_SIZE; attribs[n++] = 8;
-    }
-    attribs[n++] = EGL_NONE;
+    rb_mode_attribs(attribs, &n);
 
     if (!eglChooseConfig(rb_dpy, attribs, &rb_config, 1, &num_config) ||
         num_config < 1) {
@@ -199,6 +213,29 @@ static int rb_egl_setup(void)
             (const char *)glGetString(GL_RENDERER));
     rb_context_ready = 1;
     return 1;
+}
+
+/* Probe for glutGet(GLUT_DISPLAY_MODE_POSSIBLE): does an EGL config
+ * exist for the strict attribute list of the currently requested
+ * display mode? This initialises the EGL display (but creates no
+ * context or surface); rb_egl_setup() later reuses the same display.
+ * The answer is the real eglChooseConfig() result, not a guess. */
+static int rb_display_mode_possible(void)
+{
+    EGLDisplay dpy;
+    EGLint attribs[32];
+    EGLint num_config = 0;
+    int n = 0;
+
+    dpy = rb_get_display();
+    if (dpy == EGL_NO_DISPLAY)
+        return 0;
+    if (!eglInitialize(dpy, NULL, NULL))
+        return 0;
+    rb_mode_attribs(attribs, &n);
+    if (!eglChooseConfig(dpy, attribs, NULL, 0, &num_config))
+        return 0;
+    return num_config > 0;
 }
 
 /* ------------------------------------------------------------ PPM output */
@@ -277,6 +314,62 @@ void glutInitDisplayMode(unsigned int mode)
     rb_display_mode = mode;
 }
 
+void glutInitDisplayString(const char *string)
+{
+    unsigned int mode = 0;
+
+    if (string == NULL) {
+        rb_display_mode = GLUT_SINGLE | GLUT_RGB;
+        return;
+    }
+    /* One whitespace-separated capability word at a time. A word may
+     * carry a comparison and a value ("stencil>=2", "samples=4"):
+     * the capability is honoured, the criterion is cut away (the
+     * shim's config request is already "at least this much" for the
+     * sizes it asks for). Unknown words are ignored. */
+    while (*string != '\0') {
+        char token[32];
+        size_t len = 0;
+        char *cut;
+        while (*string == ' ' || *string == '\t')
+            string++;
+        if (*string == '\0')
+            break;
+        while (*string != '\0' && *string != ' ' && *string != '\t') {
+            if (len < sizeof(token) - 1)
+                token[len++] = *string;
+            string++;
+        }
+        token[len] = '\0';
+        cut = strpbrk(token, "<>=~");
+        if (cut != NULL)
+            *cut = '\0';
+        if (strcmp(token, "rgb") == 0 || strcmp(token, "rgba") == 0)
+            mode &= ~(unsigned int)GLUT_INDEX;
+        else if (strcmp(token, "index") == 0)
+            mode |= GLUT_INDEX;
+        else if (strcmp(token, "single") == 0)
+            mode &= ~(unsigned int)GLUT_DOUBLE;
+        else if (strcmp(token, "double") == 0)
+            mode |= GLUT_DOUBLE;
+        else if (strcmp(token, "alpha") == 0)
+            mode |= GLUT_ALPHA;
+        else if (strcmp(token, "depth") == 0)
+            mode |= GLUT_DEPTH;
+        else if (strcmp(token, "stencil") == 0)
+            mode |= GLUT_STENCIL;
+        else if (strcmp(token, "accum") == 0)
+            mode |= GLUT_ACCUM;
+        else if (strcmp(token, "samples") == 0)
+            mode |= GLUT_MULTISAMPLE;
+        else if (strcmp(token, "stereo") == 0)
+            mode |= GLUT_STEREO;
+        else if (strcmp(token, "luminance") == 0)
+            mode |= GLUT_LUMINANCE;
+    }
+    rb_display_mode = mode;
+}
+
 void glutInitWindowSize(int width, int height)
 {
     if (width > 0)  rb_win_width = width;
@@ -312,6 +405,15 @@ void glutMouseFunc(void (*func)(int, int, int, int)) { rb_mouse_cb = func; }
 void glutMotionFunc(void (*func)(int, int))         { (void)func; }
 void glutPassiveMotionFunc(void (*func)(int, int))  { (void)func; }
 void glutIdleFunc(void (*func)(void))               { rb_idle_cb = func; }
+void glutVisibilityFunc(void (*func)(int))           { rb_visibility_cb = func; }
+void glutTimerFunc(unsigned int millis, void (*func)(int), int value)
+{
+    /* Stored and never invoked, like the idle callback: the shim
+     * renders its single frame immediately, so no timer ever fires. */
+    (void)millis;
+    rb_timer_cb = func;
+    rb_timer_value = value;
+}
 
 void glutPostRedisplay(void)
 {
@@ -350,6 +452,8 @@ int glutGet(GLenum query)
     case GLUT_WINDOW_HEIGHT: return rb_win_height;
     case GLUT_WINDOW_X:      return 0;
     case GLUT_WINDOW_Y:      return 0;
+    case GLUT_WINDOW_COLORMAP_SIZE: return 0; /* RGB rendering: no colormap */
+    case GLUT_DISPLAY_MODE_POSSIBLE: return rb_display_mode_possible();
     default:                 return 0;
     }
 }
@@ -375,12 +479,75 @@ void glutAddMenuEntry(const char *label, int value)
     (void)label; (void)value;
 }
 void glutAttachMenu(int button) { (void)button; }
+int glutAddSubMenu(const char *label, int menu)
+{
+    (void)label; (void)menu; return 0;
+}
+void glutSetMenu(int menu) { rb_current_menu = menu; }
+int glutGetMenu(void) { return rb_current_menu; }
+void glutChangeToMenuEntry(int entry, const char *label, int value)
+{
+    (void)entry; (void)label; (void)value;
+}
+void glutChangeToSubMenu(int entry, const char *label, int menu)
+{
+    (void)entry; (void)label; (void)menu;
+}
+void glutRemoveMenuItem(int entry) { (void)entry; }
+void glutDetachMenu(int button) { (void)button; }
+
+void glutSetCursor(int cursor)
+{
+    (void)cursor; /* no window, hence no cursor to shape */
+}
+
+int glutExtensionSupported(const char *extension)
+{
+    const char *exts;
+    const char *p;
+    size_t len;
+
+    if (extension == NULL || extension[0] == '\0')
+        return 0;
+    if (!rb_context_ready)
+        return 0; /* no context yet: nothing can be claimed */
+    exts = (const char *)glGetString(GL_EXTENSIONS);
+    if (exts == NULL)
+        return 0;
+    /* Whole-word search over the space-separated extension list,
+     * the same matching real GLUT performs: a hit must be bounded
+     * by spaces (or the ends of the string) on both sides. */
+    len = strlen(extension);
+    p = exts;
+    while ((p = strstr(p, extension)) != NULL) {
+        if ((p == exts || p[-1] == ' ') &&
+            (p[len] == ' ' || p[len] == '\0'))
+            return 1;
+        p += len;
+    }
+    return 0;
+}
+
+int glutLayerGet(GLenum query)
+{
+    switch (query) {
+    case GLUT_LAYER_IN_USE:     return GLUT_NORMAL;
+    case GLUT_HAS_OVERLAY:      return 0;
+    case GLUT_OVERLAY_POSSIBLE: return 0;
+    case GLUT_TRANSPARENT_INDEX: return -1; /* no overlay in use */
+    case GLUT_NORMAL_DAMAGED:   return 1; /* the one frame is drawn in full */
+    case GLUT_OVERLAY_DAMAGED:  return 0;
+    default:                    return 0;
+    }
+}
 
 /* Suppress "defined but not used" for callbacks we only store. */
 static void rb_keep_refs(void)
 {
     (void)rb_keyboard_cb; (void)rb_special_cb;
     (void)rb_mouse_cb;    (void)rb_idle_cb;
+    (void)rb_visibility_cb;
+    (void)rb_timer_cb;    (void)rb_timer_value;
     (void)rb_keep_refs;
 }
 
@@ -731,3 +898,103 @@ void glutSolidIcosahedron(void)
 #undef RB_ICOSA_T
 #undef RB_ICOSA_S
 #undef RB_ICOSA_C
+
+/* ------------------------------------------------------- dodecahedron */
+
+/* Vertex and face tables from freeglut 3.4.0's fg_geometry.c
+ * (dodecahedron_v / dodecahedron_vi), used under freeglut's license
+ * (see NOTICE.md). The vertices lie on the sphere of radius sqrt(3)
+ * and are emitted unscaled: that is the size both classic GLUT and
+ * freeglut draw glutSolidDodecahedron() at (unlike the other
+ * Platonic solids here, which sit on the unit sphere). Verified
+ * against the freeglut build of the decal sample, whose frame the
+ * solid fills at this scale. */
+static const GLdouble rb_dodec_v[20][3] = {
+    { 0.0,            1.61803398875,  0.61803398875},
+    {-1.0,            1.0,            1.0},
+    {-0.61803398875,   0.0,            1.61803398875},
+    { 0.61803398875,   0.0,            1.61803398875},
+    { 1.0,            1.0,            1.0},
+    { 0.0,            1.61803398875, -0.61803398875},
+    { 1.0,            1.0,           -1.0},
+    { 0.61803398875,   0.0,           -1.61803398875},
+    {-0.61803398875,   0.0,           -1.61803398875},
+    {-1.0,            1.0,           -1.0},
+    { 0.0,           -1.61803398875,  0.61803398875},
+    { 1.0,           -1.0,            1.0},
+    {-1.0,           -1.0,            1.0},
+    { 0.0,           -1.61803398875, -0.61803398875},
+    {-1.0,           -1.0,           -1.0},
+    { 1.0,           -1.0,           -1.0},
+    { 1.61803398875,  -0.61803398875,  0.0},
+    { 1.61803398875,   0.61803398875,  0.0},
+    {-1.61803398875,   0.61803398875,  0.0},
+    {-1.61803398875,  -0.61803398875,  0.0}
+};
+static const int rb_dodec_f[12][5] = {
+    { 0,  1,  2,  3,  4}, { 5,  6,  7,  8,  9},
+    {10, 11,  3,  2, 12}, {13, 14,  8,  7, 15},
+    { 3, 11, 16, 17,  4}, { 2,  1, 18, 19, 12},
+    { 7,  6, 17, 16, 15}, { 8, 14, 19, 18,  9},
+    {17,  6,  5,  0,  4}, {16, 11, 10, 13, 15},
+    {18,  1,  0,  5,  9}, {19, 14, 13, 10, 12}
+};
+
+static void rb_dodec_vertex(const GLdouble *v)
+{
+    glVertex3d(v[0], v[1], v[2]);
+}
+
+static void rb_dodec_faces(int wire)
+{
+    int f, i;
+    for (f = 0; f < 12; f++) {
+        const int *idx = rb_dodec_f[f];
+        if (wire) {
+            glBegin(GL_LINE_LOOP);
+            for (i = 0; i < 5; i++)
+                rb_dodec_vertex(rb_dodec_v[idx[i]]);
+            glEnd();
+        } else {
+            const GLdouble *a = rb_dodec_v[idx[0]];
+            const GLdouble *b = rb_dodec_v[idx[1]];
+            const GLdouble *c = rb_dodec_v[idx[2]];
+            double ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+            double vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+            double nx = uy * vz - uz * vy;
+            double ny = uz * vx - ux * vz;
+            double nz = ux * vy - uy * vx;
+            double cx = 0.0, cy = 0.0, cz = 0.0;
+            double len = sqrt(nx * nx + ny * ny + nz * nz);
+            if (len == 0.0)
+                continue;
+            for (i = 0; i < 5; i++) {
+                cx += rb_dodec_v[idx[i]][0];
+                cy += rb_dodec_v[idx[i]][1];
+                cz += rb_dodec_v[idx[i]][2];
+            }
+            glNormal3d(nx / len, ny / len, nz / len);
+            glBegin(GL_TRIANGLE_FAN);
+            if (nx * cx + ny * cy + nz * cz < 0.0) {
+                /* Outward is away from the centre: reverse the fan. */
+                glNormal3d(-nx / len, -ny / len, -nz / len);
+                rb_dodec_vertex(rb_dodec_v[idx[0]]);
+                for (i = 4; i >= 1; i--)
+                    rb_dodec_vertex(rb_dodec_v[idx[i]]);
+            } else {
+                for (i = 0; i < 5; i++)
+                    rb_dodec_vertex(rb_dodec_v[idx[i]]);
+            }
+            glEnd();
+        }
+    }
+}
+
+void glutWireDodecahedron(void)
+{
+    rb_dodec_faces(1);
+}
+void glutSolidDodecahedron(void)
+{
+    rb_dodec_faces(0);
+}
