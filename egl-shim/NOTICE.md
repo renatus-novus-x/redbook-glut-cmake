@@ -72,7 +72,47 @@ archive, `ftp://ftp.funet.fi/pub/sci/graphics/packages/objects/teasetorig.gz`
 output; the patch structure expands 10 input patches to the full 32
 Bézier patches by rotation and reflection.
 
+## Font implementation and data: `fg_font.c`, `fg_font_data.c`, `fg_stroke_roman.c`, `fg_stroke_mono_roman.c`
+
+The files `fg_font.c`, `fg_font_data.c`, `fg_stroke_roman.c` and
+`fg_stroke_mono_roman.c` in this directory are imported from
+**freeglut 3.4.0** (the files of the same names under `src/` in that
+release). Together with the small type-definition header
+`fg_font_internal.h` (the font structures copied from freeglut's
+`src/fg_internal.h`) they provide the bitmap and stroke font entry
+points — `glutBitmapCharacter()` / `glutBitmapWidth()` /
+`glutBitmapLength()` and `glutStrokeCharacter()` /
+`glutStrokeWidth()` / `glutStrokeLength()`, plus the
+`glutBitmapHeight()` / `glutStrokeHeight()` helpers — for the EGL
+offscreen shim. The SGI Advanced samples use them (multilight draws
+bitmap labels; occlude draws stroke text).
+
+* The three data files (`fg_font_data.c`, `fg_stroke_roman.c`,
+  `fg_stroke_mono_roman.c`) carry the font glyph data **unmodified**;
+  only their includes were replaced and a shim modification note was
+  added at the top of each file. As recorded in `fg_font_data.c`
+  itself, the bitmap font data originates from the XFree86 Project /
+  OpenGLUT lineage and the Times Roman stroke data from the SDL
+  project; the original notices are kept verbatim in the files.
+* `fg_font.c` carries only the shim-side modifications listed in the
+  "Shim modification note" at the top of that file: the freeglut
+  includes and calling-convention markers were replaced, freeglut's
+  fatal-error guards were replaced by local macros with the same
+  semantics minus the initialisation check (the shim has no
+  initialisation state), its warning helper became a plain
+  `fprintf(stderr, ...)`, and one rendering block that freeglut
+  itself compiles out (stroke-font line joins, disabled by default
+  upstream) is kept compiled out. No rendering code was altered.
+
+The fonts are freeglut code under the same license as the teapot
+above (Copyright (c) 1999-2000 Pawel W. Olszta; the full license
+text is reproduced in the teapot section and in each imported
+file).
+
 ## Everything else in this directory
 
 `glut_shim.c` and `include/GL/glut.h` are original to the
-redbook-glut-cmake project and are not freeglut code.
+redbook-glut-cmake project and are not freeglut code. (The
+dodecahedron vertex/face tables inside `glut_shim.c` are taken
+from freeglut 3.4.0's `fg_geometry.c`, as noted in the comment at
+that table; freeglut's license above covers them.)

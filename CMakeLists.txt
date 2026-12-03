@@ -111,9 +111,17 @@ if(REDBOOK_EGL_SHIM)
   # fg_teapot.c is freeglut 3.4.0's teapot implementation, imported
   # under freeglut's license (see egl-shim/NOTICE.md); it provides
   # glutSolidTeapot / glutWireTeapot on top of glut_shim.c.
+  # fg_font.c / fg_font_data.c / fg_stroke_roman.c /
+  # fg_stroke_mono_roman.c are freeglut 3.4.0's bitmap and stroke
+  # fonts, imported the same way (see egl-shim/NOTICE.md); they
+  # provide the glutBitmap* / glutStroke* entry points.
   add_library(rbglut_shim STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/glut_shim.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/fg_teapot.c)
+    ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/fg_teapot.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/fg_font.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/fg_font_data.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/fg_stroke_roman.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/fg_stroke_mono_roman.c)
   target_include_directories(rbglut_shim PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/egl-shim/include ${EGL_INCLUDE_DIR})
   target_link_libraries(rbglut_shim PUBLIC ${EGL_LIBRARY} ${REDBOOK_GL_LIBS})
