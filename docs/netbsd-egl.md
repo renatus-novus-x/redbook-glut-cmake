@@ -6,18 +6,21 @@ Verification dates: 2026-12-02 – 2026-12-03 (JST)
 Samples: first batch — `hello`, `lines`, `smooth`, `cube`, `planet`;
 second batch — `alpha`, `checker`, `colormat`, `light`, `material`,
 `model`; third batch — `aargb`, `drawf`, `font`, `stroke`, `list`,
-`picksquare`, `bezcurve`, `clip`, `torus`, `double`, `robot`
+`picksquare`, `bezcurve`, `clip`, `torus`, `double`, `robot`;
+fourth batch — `mipmap`, `texbind`, `texsub`, `wrap`,
+`texturesurf`, `texgen`
 (unmodified sources, built against the [EGL shim](egl-shim.md))
 
 ## Conclusion
 
-**All 22 samples pass on NetBSD/x68k.** Rendered offscreen
+**All 28 samples pass on NetBSD/x68k.** Rendered offscreen
 through EGL's surfaceless platform and Mesa's software rasteriser
-(softpipe) on an ix68k guest (68030), the output matches the Ubuntu
-reference images both visually and statistically. `cube`, `alpha`,
-`checker`, `aargb`, `drawf`, `font`, `picksquare` and `torus` are
-pixel-identical. **22 of the 56 samples have now been rendered on
-NetBSD/x68k.**
+(softpipe) on 68030 guests (ix68k, and pix68k from the fourth
+batch on), the output matches the Ubuntu reference images both
+visually and statistically. `cube`, `alpha`, `checker`, `aargb`,
+`drawf`, `font`, `picksquare`, `torus`, `mipmap`, `texbind`,
+`texsub` and `wrap` are pixel-identical. **28 of the 56 samples
+have now been rendered on NetBSD/x68k.**
 
 ## How this route was found
 
@@ -313,6 +316,85 @@ The images below are the actual output rendered on NetBSD/x68k
 **robot** — rendered on NetBSD/x68k
 
 ![robot — NetBSD/x68k render](screenshots/netbsd-egl/robot.png)
+
+## Results — fourth batch
+
+The fourth batch is Tier 2 of the priority queue: the texture
+samples, plus `texgen`, which became buildable once a teapot
+implementation was added to the shim and verified. As announced
+in the third batch's run-host note, this batch ran on **pix68k
+with its 68030 CPU** (12 MB RAM + ≈ 288 MB swap, headless with
+`--no-wait`) instead of ix68k; builds stayed on the Mac-hosted
+pix68k (68060, build only). The emulator ran at 526.4% of real
+time, so the guest-clock run times below correspond to a little
+under two minutes of wall-clock time per sample. Swap usage
+again stayed at ≈ 5 MB, no process was killed, and — as expected
+on the 68030 pmap path — no panic occurred.
+
+**All six samples pass**: every build and every run exited with
+rc = 0. Four are pixel-identical (`mipmap`, `texbind`, `texsub`,
+`wrap`).
+
+| Sample | Binary (bytes) | Run time | Output | Non-bg pixels (measured / reference) | Colours (measured / reference) | Differing pixels | Verdict |
+|---|---|---|---|---|---|---|---|
+| mipmap | 47,280 | 11 min 01 s | 500×500 | 31.05% / 31.05% (77,618 px, count identical) | 7 / 7 | 0.00% | Pass — pixel-identical |
+| texbind | 47,296 | 8 min 43 s | 250×250 | 15.16% / 15.16% (9,476 px, count identical) | 3 / 3 | 0.00% | Pass — pixel-identical |
+| texsub | 47,512 | 8 min 38 s | 250×250 | 15.16% / 15.16% (9,476 px, count identical) | 2 / 2 | 0.00% | Pass — pixel-identical |
+| wrap | 47,236 | 9 min 01 s | 250×250 | 15.16% / 15.16% (9,476 px, count identical) | 2 / 2 | 0.00% | Pass — pixel-identical |
+| texturesurf | 47,704 | 9 min 34 s | 500×500 | 16.92% / 16.92% (42,307 / 42,308 px) | 1,908 / 1,906 | 0.05% | Pass |
+| texgen | 47,860 | 8 min 55 s | 256×256 | 22.15% / 22.15% (14,516 px, count identical) | 1,010 / 999 | 1.36% | Pass |
+
+Per-sample notes:
+
+* **mipmap** — receding quads showing the mipmap level bands;
+  **zero differing pixels**.
+* **texbind** — two textured planes (checkerboard and red)
+  bound in turn; **zero differing pixels**.
+* **texsub** — two planes with a partially updated checkerboard
+  texture; **zero differing pixels**.
+* **wrap** — two planes of densely wrapped checkerboard;
+  **zero differing pixels**.
+* **texturesurf** — a rainbow-gradient NURBS surface; one fewer
+  non-background pixel and two more colours than the reference —
+  rounding at the NURBS tessellation boundaries. The composition
+  is identical.
+* **texgen** — a green teapot with a red automatically
+  generated texture band: the first sample to render on
+  NetBSD/x68k with the teapot implementation added to the shim
+  (the teapot geometry was ported from freeglut, honouring its
+  licence). The non-background count and bounding box match the
+  reference exactly; the 1.36% difference is shading and band
+  gradation — the same m68k softpipe floating-point precision
+  effect as `smooth` and `colormat` — with 11 more colours.
+
+### Renders — fourth batch
+
+The images below are the actual output rendered on NetBSD/x68k
+(pix68k guest, 68030, Mesa softpipe), one per sample.
+
+**mipmap** — rendered on NetBSD/x68k
+
+![mipmap — NetBSD/x68k render](screenshots/netbsd-egl/mipmap.png)
+
+**texbind** — rendered on NetBSD/x68k
+
+![texbind — NetBSD/x68k render](screenshots/netbsd-egl/texbind.png)
+
+**texsub** — rendered on NetBSD/x68k
+
+![texsub — NetBSD/x68k render](screenshots/netbsd-egl/texsub.png)
+
+**wrap** — rendered on NetBSD/x68k
+
+![wrap — NetBSD/x68k render](screenshots/netbsd-egl/wrap.png)
+
+**texturesurf** — rendered on NetBSD/x68k
+
+![texturesurf — NetBSD/x68k render](screenshots/netbsd-egl/texturesurf.png)
+
+**texgen** — rendered on NetBSD/x68k
+
+![texgen — NetBSD/x68k render](screenshots/netbsd-egl/texgen.png)
 
 ## Notes and cautions
 

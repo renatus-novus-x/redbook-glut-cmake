@@ -6,17 +6,20 @@
 サンプル: 第一陣 — `hello`、`lines`、`smooth`、`cube`、`planet`、
 第二陣 — `alpha`、`checker`、`colormat`、`light`、`material`、
 `model`、第三陣 — `aargb`、`drawf`、`font`、`stroke`、`list`、
-`picksquare`、`bezcurve`、`clip`、`torus`、`double`、`robot`
+`picksquare`、`bezcurve`、`clip`、`torus`、`double`、`robot`、
+第四陣 — `mipmap`、`texbind`、`texsub`、`wrap`、
+`texturesurf`、`texgen`
 （無改造のソースを [EGL シム](egl-shim.ja.md) に対してビルド）
 
 ## 結論
 
-**22本すべてが NetBSD/x68k で合格しました。** EGL の surfaceless
+**28本すべてが NetBSD/x68k で合格しました。** EGL の surfaceless
 プラットフォームと Mesa のソフトウェアラスタライザ (softpipe) で
-ix68k ゲスト (68030) 上にオフスクリーン描画した出力は、Ubuntu の
-基準画像と目視・統計の両方で一致しています。`cube`、`alpha`、
-`checker`、`aargb`、`drawf`、`font`、`picksquare`、`torus` は
-ピクセル完全一致です。**これで全56本のうち22本が NetBSD/x68k で
+68030 ゲスト (ix68k、第四陣以降は pix68k) 上にオフスクリーン
+描画した出力は、Ubuntu の基準画像と目視・統計の両方で一致して
+います。`cube`、`alpha`、`checker`、`aargb`、`drawf`、`font`、
+`picksquare`、`torus`、`mipmap`、`texbind`、`texsub`、`wrap` は
+ピクセル完全一致です。**これで全56本のうち28本が NetBSD/x68k で
 描画済みになりました。**
 
 ## この経路に至った経緯
@@ -305,6 +308,84 @@ kill されたプロセスはありませんでした。
 **robot** — NetBSD/x68k での描画結果
 
 ![robot — NetBSD/x68k 描画結果](screenshots/netbsd-egl/robot.png)
+
+## 結果 — 第四陣
+
+第四陣は優先順位キューの第2段で、テクスチャ系のサンプルに、
+シムへティーポット実装が追加され検証できたことでビルド可能に
+なった `texgen` を加えたものです。第三陣の実行環境の注記で
+予告したとおり、この陣の実行は ix68k ではなく **pix68k の
+68030 CPU**（RAM 12 MB＋スワップ約 288 MB、ヘッドレス＋
+`--no-wait`）で行いました。ビルドは従来どおり Mac 側 pix68k
+（68060、ビルド専用）です。エミュレーションのペースは実時間の
+526.4% で、下表のゲスト時計での所要時間は実時間換算で1本あたり
+約2分弱に相当します。スワップ使用量は約 5 MB に留まり、kill
+されたプロセスはなく、68030 の pmap 経路であるため panic も
+起きませんでした。
+
+**全6本が合格しました。** すべてのビルドと実行が rc = 0 で
+終了し、うち4本（`mipmap`、`texbind`、`texsub`、`wrap`）は
+ピクセル完全一致です。
+
+| サンプル | バイナリ (バイト) | 実行時間 | 出力 | 背景以外ピクセル (実測 / 基準) | 色数 (実測 / 基準) | 差分画素 | 判定 |
+|---|---|---|---|---|---|---|---|
+| mipmap | 47,280 | 11分01秒 | 500×500 | 31.05% / 31.05% (77,618 px、画素数一致) | 7 / 7 | 0.00% | 合格 — ピクセル完全一致 |
+| texbind | 47,296 | 8分43秒 | 250×250 | 15.16% / 15.16% (9,476 px、画素数一致) | 3 / 3 | 0.00% | 合格 — ピクセル完全一致 |
+| texsub | 47,512 | 8分38秒 | 250×250 | 15.16% / 15.16% (9,476 px、画素数一致) | 2 / 2 | 0.00% | 合格 — ピクセル完全一致 |
+| wrap | 47,236 | 9分01秒 | 250×250 | 15.16% / 15.16% (9,476 px、画素数一致) | 2 / 2 | 0.00% | 合格 — ピクセル完全一致 |
+| texturesurf | 47,704 | 9分34秒 | 500×500 | 16.92% / 16.92% (42,307 / 42,308 px) | 1,908 / 1,906 | 0.05% | 合格 |
+| texgen | 47,860 | 8分55秒 | 256×256 | 22.15% / 22.15% (14,516 px、画素数一致) | 1,010 / 999 | 1.36% | 合格 |
+
+サンプルごとの注記：
+
+* **mipmap** — ミップレベルの帯を示す遠近の四角形。**差分
+  ピクセル 0**。
+* **texbind** — 切り替えて貼る2面のテクスチャ（チェッカーと
+  赤）。**差分ピクセル 0**。
+* **texsub** — チェッカーテクスチャを部分更新した2面。
+  **差分ピクセル 0**。
+* **wrap** — 密にラップしたチェッカーの2面。**差分ピクセル
+  0**。
+* **texturesurf** — 虹色グラデーションの NURBS 曲面。背景以外
+  が基準より 1 px 少なく色数が2色多い。NURBS のテッセレー
+  ション境界の丸め差の範囲で、構図は同一です。
+* **texgen** — 赤い自動生成テクスチャの帯をまとった緑の
+  ティーポット。シムに追加したティーポット実装（形状データは
+  freeglut から、そのライセンスを守って取り込み）が NetBSD/x68k
+  で描画できた最初のサンプルです。背景以外の画素数と外接矩形は
+  基準と完全一致し、差分 1.36% は陰影と帯の階調差で、第一陣の
+  `smooth`、第二陣の `colormat` と同種の m68k 版 softpipe の
+  浮動小数点精度差です。色数は11色多い。
+
+### 描画結果 — 第四陣
+
+以下の画像は NetBSD/x68k 上（pix68k ゲスト、68030、Mesa
+softpipe）で実際に描画された出力です。サンプルごとに1枚ずつ
+示します。
+
+**mipmap** — NetBSD/x68k での描画結果
+
+![mipmap — NetBSD/x68k 描画結果](screenshots/netbsd-egl/mipmap.png)
+
+**texbind** — NetBSD/x68k での描画結果
+
+![texbind — NetBSD/x68k 描画結果](screenshots/netbsd-egl/texbind.png)
+
+**texsub** — NetBSD/x68k での描画結果
+
+![texsub — NetBSD/x68k 描画結果](screenshots/netbsd-egl/texsub.png)
+
+**wrap** — NetBSD/x68k での描画結果
+
+![wrap — NetBSD/x68k 描画結果](screenshots/netbsd-egl/wrap.png)
+
+**texturesurf** — NetBSD/x68k での描画結果
+
+![texturesurf — NetBSD/x68k 描画結果](screenshots/netbsd-egl/texturesurf.png)
+
+**texgen** — NetBSD/x68k での描画結果
+
+![texgen — NetBSD/x68k 描画結果](screenshots/netbsd-egl/texgen.png)
 
 ## 注意点
 
