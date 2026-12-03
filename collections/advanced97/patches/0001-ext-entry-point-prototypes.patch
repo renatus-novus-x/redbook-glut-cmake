@@ -1,0 +1,28 @@
+--- a/advanced97/bump.c
++++ b/advanced97/bump.c
+@@ -1,3 +1,11 @@
++/* redbook-glut-cmake: declare the EXT entry points used by this file
++   (for example glCopyTexImage2DEXT). <GL/glext.h> declares them only
++   when GL_GLEXT_PROTOTYPES is defined before the GL headers, and
++   modern compilers treat the resulting implicit declarations as
++   errors, so define it here. */
++#ifndef GL_GLEXT_PROTOTYPES
++#define GL_GLEXT_PROTOTYPES 1
++#endif
+ #include <GL/glut.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+--- a/advanced97/volume.c
++++ b/advanced97/volume.c
+@@ -1,3 +1,11 @@
++/* redbook-glut-cmake: declare the EXT entry points used by this file
++   (for example glCopyTexImage2DEXT). <GL/glext.h> declares them only
++   when GL_GLEXT_PROTOTYPES is defined before the GL headers, and
++   modern compilers treat the resulting implicit declarations as
++   errors, so define it here. */
++#ifndef GL_GLEXT_PROTOTYPES
++#define GL_GLEXT_PROTOTYPES 1
++#endif
+ #include <GL/glut.h>
+ #include <math.h>
+ #include "texture.h"
