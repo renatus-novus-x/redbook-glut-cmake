@@ -1,0 +1,60 @@
+# Download sources for the collections/ tree.
+#
+# The sample sources themselves are NOT stored in this repository. The
+# CMake build (collections/CMakeLists.txt, via collections/cmake/
+# FetchAdvanced.cmake) downloads the archives below at configure time,
+# verifies them against the SHA-256 hashes pinned here, and applies the
+# patches in each collection's patches/ directory.
+#
+# ---------------------------------------------------------------------------
+# GLUT 3.7 source distribution (Mark J. Kilgard / SGI, 1998)
+#
+#   file:    glut-3.7.tar.gz
+#   size:    3151216 bytes
+#   sha256:  7dc4b890a42689bf4ef7d53af0f87c1597574a1bba139a9bc3c82602c6ca09cf
+#   primary: https://www.opengl.org/resources/libraries/glut/glut-3.7.tar.gz
+#   mirror:  https://snapshot.debian.org/archive/debian/20050315/pool/main/g/glut/glut_3.7.orig.tar.gz
+#            (Debian source package "glut" 3.7; byte-identical to the
+#            opengl.org file, verified 2026-12-03)
+#
+#   Contents used here (all under glut-3.7/progs/):
+#     advanced/    SIGGRAPH '96 course "Programming with OpenGL: Advanced
+#                  Rendering" demos, carried into the 1997/1999 course
+#                  lists: 42 programs + 6 support modules, 48 .c files
+#                  (+ 7 headers, Times-Italic.bw)
+#     advanced97/  SIGGRAPH '97 course demos: 49 programs in the upstream
+#                  Imakefile/Makefile lists + accumaa.c (not listed, but
+#                  builds as-is) + 4 support modules, 54 .c files
+#                  (+ 2 headers)
+#
+# ---------------------------------------------------------------------------
+# GLUT 3.7 image data distribution (run-time data only; not needed to build)
+#
+#   file:    glut-data_3.7.orig.tar.gz
+#   size:    3793739 bytes
+#   sha256:  b7420725043d9bae984aee2e764d4443c7dba7201b84fd7ddbf472a9bcbd0f27
+#   md5:     577b3331e1a9e1da45230a50a4c52623 (matches the PGP-signed
+#            Debian .dsc for glut-data 3.7-1)
+#   primary: https://snapshot.debian.org/archive/debian/20050315/pool/main/g/glut-data/glut-data_3.7.orig.tar.gz
+#            (Debian source package "glut-data" 3.7; this is the separate
+#            glut_data.tar.gz distribution the GLUT README refers to)
+#
+#   Contents used here:
+#     glut-3.7/data/                  SGI .rgb images + vox.bin.gz for
+#                                     progs/advanced (texture helpers load
+#                                     them at run time)
+#     glut-3.7/progs/advanced97/data/ images / data files for
+#                                     progs/advanced97 (e.g. data/light.bw)
+#
+# ---------------------------------------------------------------------------
+# Advanced course notes (documentation only, not downloaded by the build)
+#
+#   1997 demo list:
+#     https://www.opengl.org/archives/resources/code/samples/advanced/advanced97/notes/node245.html
+#   1999 demo list:
+#     https://www.opengl.org/archives/resources/code/samples/sig99/advanced99/notes/node397.html
+#
+#   No separate downloadable source archive for the 1999 course demos
+#   exists in the opengl.org archives (only the course-notes HTML). The
+#   1999 collection therefore maps each listed demo to its entity in the
+#   GLUT 3.7 distribution above; see advanced99/manifest.tsv.
