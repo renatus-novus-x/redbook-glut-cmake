@@ -56,10 +56,12 @@ can be checked on a machine that has no usable window system.
   * Platonic solids (`glutWire/SolidTetrahedron`,
     `glutWire/SolidOctahedron`, `glutWire/SolidIcosahedron`) share one
     table-driven implementation; the octahedron is the one the samples
-    use (`accanti` / `accpersp`). The dodecahedron is deliberately
-    omitted: no sample uses it, and its face table is the error-prone
-    one. `glutSetColor()` is a no-op stub so the colour-index samples
-    still link.
+    use (`accanti` / `accpersp`). The dodecahedron
+    (`glutWire/SolidDodecahedron`) uses the vertex/face tables of
+    freeglut's `fg_geometry.c` at their native scale (circumscribed
+    radius √3, as in classic GLUT and freeglut — verified against the
+    freeglut build of the SGI `decal` sample). `glutSetColor()` is a
+    no-op stub so the colour-index samples still link.
   * The teapot — `glutSolidTeapot()` / `glutWireTeapot()`, plus
     freeglut's teacup and teaspoon entry points from the same file —
     is **imported from freeglut 3.4.0**: `egl-shim/fg_teapot.c` with
@@ -69,6 +71,34 @@ can be checked on a machine that has no usable window system.
     inside the file, and is attributed in `egl-shim/NOTICE.md`.
     Because the geometry is freeglut's own Bézier-patch evaluation,
     the teapot matches the freeglut/GLUT reference builds.
+  * Fonts — `glutBitmapCharacter()` / `glutBitmapWidth()` /
+    `glutBitmapLength()` / `glutBitmapHeight()` and the
+    `glutStroke*()` counterparts, with the `GLUT_BITMAP_*` /
+    `GLUT_STROKE_*` font handles — are **imported from freeglut
+    3.4.0** the same way as the teapot: `egl-shim/fg_font.c` plus the
+    unmodified data files `fg_font_data.c`, `fg_stroke_roman.c`,
+    `fg_stroke_mono_roman.c` (see `egl-shim/NOTICE.md`). The SGI
+    Advanced samples need them (`multilight`, `occlude`).
+  * Queries and registrations the SGI Advanced samples use:
+    `glutExtensionSupported()` is an honest lookup in
+    `glGetString(GL_EXTENSIONS)` (whole-token match; 0 when no
+    context exists yet) — samples that probe SGI extension names
+    Mesa does not expose (e.g. `GL_SGIX_shadow`) take their own
+    fallback paths, exactly as on a host build.
+    `glutInitDisplayString()` parses the criterion string and folds
+    the capability words the shim honours (`rgb`, `double`, `depth`,
+    `stencil`, `accum`, `samples`, …) into the display mode; numeric
+    criteria are accepted and cut at the first comparison operator,
+    matching how the samples use them.
+    `glutGet(GLUT_DISPLAY_MODE_POSSIBLE)` runs a real
+    `eglChooseConfig` probe with the current display mode instead of
+    answering unconditionally. `glutLayerGet()` answers for the one
+    normal plane the shim has (overlay questions get 0; the normal
+    plane reports damaged, so first frames clear every buffer).
+    Visibility and timer callbacks are registered and stored like
+    the input callbacks (never fired — there is no event loop), the
+    cursor entry points are no-ops, and the menu family is stubbed
+    like the menu calls the shim already had.
   * The pixel readback first drains any GL error the sample itself
     left pending (the accumulation samples raise `GL_INVALID_OPERATION`
     from every `glAccum()` call); a stale error must not fail the
@@ -283,6 +313,37 @@ The font samples turned out not to need GLUT font functions at all:
 `font` and `drawf` carry their own bitmap data for `glBitmap()`, and
 `stroke` carries its own stroke-letter segments — all three are
 class A unmodified.
+
+### SGI Advanced collections: 89 of 92 build against the shim (2026-12-03)
+
+The `collections/` programs were trial-built one by one against the
+shim; the 29 that initially failed were missing the entry points
+listed under "Queries and registrations" above, the fonts, the
+dodecahedron, or the cursor constants — all added. 26 of the 29 now
+build and run (89 of 92 in total; the per-program result is the
+`build_egl_shim` column of the collection manifests). The three
+that stay out, by design:
+
+* `zcomposite` (both the '96 and '97 copies) draws its picture into
+  a GLUT **overlay plane** (`glutEstablishOverlay`,
+  `glutUseLayer`, …). The shim has no overlay planes and does not
+  fake them — a stub would silently change what the program draws.
+* `videoresize` demonstrates the SGI **video-resize panel**
+  (`glutSetupVideoResizing`, `glutVideoResize`, …). There is no
+  video panel to resize offscreen.
+
+Render checks on Ubuntu (llvmpipe) against the host freeglut
+screenshots: 20 of the 26 produce frames that match the references
+in composition. The remaining differences are the samples' own
+first-frame states, not shim defects — `dissolve` (both copies) and
+`warp` only build their picture after the first idle callback (a
+second display pass of `dissolve`, run as an experiment, produces
+the expected checkerboard), and `decal`'s green "T" sits on a
+back-facing side at animation angle 0 and is culled exactly as the
+sample sets it up. `bump` and `volume` build but exit on data files
+the GLUT distribution does not ship — the same behaviour as the
+host builds — and `occlude` exits because Mesa honestly lacks
+`EXT_histogram` / `EXT_blend_logic_op`, again as on the host.
 
 ### NetBSD run priority (next batches)
 

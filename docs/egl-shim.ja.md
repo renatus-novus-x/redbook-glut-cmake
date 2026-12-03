@@ -59,10 +59,13 @@ GLUT 実装でもそこで窓を開けません。一方 EGL はそのプラッ�
   * プラトン立体（`glutWire/SolidTetrahedron`、
     `glutWire/SolidOctahedron`、`glutWire/SolidIcosahedron`）は
     テーブル駆動の1つの実装を共有します。サンプルが使うのは
-    八面体（`accanti`／`accpersp`）です。正十二面体は意図的に
-    省きました：使うサンプルが無く、その面テーブルが最も
-    誤りやすいためです。`glutSetColor()` は、カラーインデックス系
-    サンプルがリンクできるようにするための何もしないスタブです。
+    八面体（`accanti`／`accpersp`）です。正十二面体
+    （`glutWire/SolidDodecahedron`）は freeglut の `fg_geometry.c`
+    の頂点／面テーブルをそのままの大きさ（外接半径 √3、古典 GLUT
+    と freeglut の実物どおり）で使います。SGI の `decal` サンプルの
+    freeglut ビルドと見比べて確認しました。`glutSetColor()` は、
+    カラーインデックス系サンプルがリンクできるようにするための
+    何もしないスタブです。
   * ティーポット — `glutSolidTeapot()`／`glutWireTeapot()` と、
     同じファイルが定義する freeglut のティーカップ／ティースプーン
     のエントリポイント — は **freeglut 3.4.0 から取り込み**ました：
@@ -73,6 +76,33 @@ GLUT 実装でもそこで窓を開けません。一方 EGL はそのプラッ�
     `egl-shim/NOTICE.md` に記録してあります。形状は freeglut 自身
     のベジエパッチ評価そのものなので、ティーポットは
     freeglut/GLUT の基準ビルドと一致します。
+  * フォント — `glutBitmapCharacter()`／`glutBitmapWidth()`／
+    `glutBitmapLength()`／`glutBitmapHeight()` と `glutStroke*()`
+    一式、`GLUT_BITMAP_*`／`GLUT_STROKE_*` のフォントハンドル —
+    はティーポットと同じ方法で **freeglut 3.4.0 から取り込み**
+    ました：`egl-shim/fg_font.c` と、無変更のデータファイル
+    `fg_font_data.c`、`fg_stroke_roman.c`、
+    `fg_stroke_mono_roman.c` です（`egl-shim/NOTICE.md` 参照）。
+    SGI Advanced サンプルが使います（`multilight`、`occlude`）。
+  * SGI Advanced サンプルが使う問い合わせと登録：
+    `glutExtensionSupported()` は `glGetString(GL_EXTENSIONS)` を
+    引く正直な実装です（単語単位で照合し、コンテキストがまだ
+    無ければ 0）。Mesa が公開しない SGI の拡張名
+    （`GL_SGIX_shadow` など）を調べるサンプルは、ホストビルドと
+    同じくサンプル自身の代替経路に進みます。
+    `glutInitDisplayString()` は条件文字列を解析し、シムが扱う
+    能力語（`rgb`、`double`、`depth`、`stencil`、`accum`、
+    `samples` など）を表示モードへ反映します。数値条件は
+    サンプルの使い方に合わせ、最初の比較演算子で切り取って
+    受け入れます。`glutGet(GLUT_DISPLAY_MODE_POSSIBLE)` は
+    無条件に答えず、現在の表示モードで実際に `eglChooseConfig`
+    を試します。`glutLayerGet()` はシムが持つ通常プレーン1枚
+    について答えます（オーバーレイ関係は 0、通常プレーンは
+    ダメージありとして最初のフレームで全バッファを消去させ
+    ます）。可視性コールバックとタイマーコールバックは入力系
+    コールバックと同様に登録して保持するだけ（イベントループが
+    無いので発火しません）、カーソル系は何もせず、メニュー系は
+    従来からあるメニュースタブと同じ扱いです。
   * ピクセルの読み出しでは、まずサンプル自身が残した GL エラーを
     排出します（アキュムレーション系サンプルは `glAccum()` の
     呼び出しごとに `GL_INVALID_OPERATION` を残します）。古い
@@ -291,6 +321,36 @@ A 分類になりました（Windows の freeglut スクリーンショットで
 不要だと分かりました：`font` と `drawf` は `glBitmap()` 用の
 ビットマップデータを自身で持ち、`stroke` はストローク文字の
 線分データを自身で持ちます — 3本とも無改造で A 分類です。
+
+### SGI Advanced コレクション：92本中89本がシムでビルド可能（2026-12-03）
+
+`collections/` のプログラムを1本ずつシムに対して試行ビルドし、
+当初失敗した29本が不足していたのは、上記「問い合わせと登録」の
+エントリポイント、フォント、正十二面体、カーソル定数でした —
+すべて追加済みです。29本中26本が新たにビルド・実行可能になり、
+合計89/92本になりました（本ごとの結果はコレクションの
+マニフェストの `build_egl_shim` 列）。残る3本は設計上対象外です：
+
+* `zcomposite`（'96 と '97 の両方）は絵を GLUT の**オーバーレイ
+  プレーン**に描きます（`glutEstablishOverlay`、`glutUseLayer`
+  など）。シムにオーバーレイプレーンは無く、偽装もしません —
+  スタブではプログラムの描く内容が黙って変わってしまいます。
+* `videoresize` は SGI の**ビデオリサイズパネル**自体のデモです
+  （`glutSetupVideoResizing`、`glutVideoResize` など）。
+  オフスクリーンではリサイズするビデオパネルが存在しません。
+
+Ubuntu（llvmpipe）での描画確認をホストの freeglut スクリーン
+ショットと比べると、26本中20本は構図が基準と一致しました。
+残りの違いはシムの欠陥ではなくサンプル自身の第1フレームの
+状態です — `dissolve`（両方）と `warp` は最初の idle コール
+バックを経て初めて絵が組み上がります（`dissolve` は表示を
+2回呼ぶ実験で期待どおりチェッカーボードになりました）。
+`decal` の緑の「T」はアニメーション角度0では裏向きの面に
+あり、サンプルの設定どおりカリングされます。`bump` と
+`volume` はビルドできますが、GLUT 配布物に含まれないデータ
+ファイルを要求して終了します — ホストビルドと同じ挙動です。
+`occlude` は Mesa が `EXT_histogram`／`EXT_blend_logic_op` を
+正直に欠くため終了し、これもホストと同じです。
 
 ### NetBSD 実行の優先順位（次のバッチ）
 
