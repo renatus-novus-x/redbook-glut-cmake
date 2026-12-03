@@ -5,108 +5,109 @@
 # course notes HTML); the entity for the listed demos is the GLUT 3.7
 # distribution (see ../sources.lock), mapped here name by name.
 # build_ubuntu_freeglut was measured on Ubuntu 24.04, GCC 13.3, freeglut 3.4.0.
-name	course_section	description	entity_in_glut_3.7	requirements	glut_interaction	build_ubuntu_freeglut	notes
-tvertex	Modeling	show problems caused by t-vertices	advanced/tvertex.c		popup menu, mouse drag, keyboard	ok	
-quad_decomp	Modeling	shows example of quadrilateral decomposition	-			no source in GLUT 3.7 distribution	
-tess	Modeling	shows examples of sphere tessellation	advanced/tess.c; advanced97/tess.c		popup menu, mouse drag, keyboard	ok	links helper(s): sphere; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-cap	Modeling	shows how to cap the region exposed by a clipping plane	-			no source in GLUT 3.7 distribution	
-csg	Modeling	shows how to render CSG solids with the stencil buffer	advanced/csg.c; advanced97/csg.c	stencil buffer	popup menu, mouse drag, keyboard	ok	
-gen_normals	Modeling	shows how to generate correct normals	-			no source in GLUT 3.7 distribution	
-depth	Geometry and Transformations	compare screen and eye space z	-			no source in GLUT 3.7 distribution	
-decal	Geometry and Transformations	shows how to decal coplanar polygons with the stencil buffer	advanced/decal.c; advanced97/decal.c	stencil buffer	keyboard, popup menu, mouse drag	ok	
-hiddenline	Geometry and Transformations	shows how to render wireframe objects with hidden lines	advanced/hiddenline.c	stencil buffer	popup menu, keyboard	ok	
-stereo	Geometry and Transformations	shows how to generate stereo image pairs	-			no source in GLUT 3.7 distribution	
-tile	Geometry and Transformations	shows how to tile images	-			no source in GLUT 3.7 distribution	
-raster	Geometry and Transformations	shows how to move the current raster position off-screen	-			no source in GLUT 3.7 distribution	
-frustum_z	Geometry and Transformations	shows an object and its place in view frustum	-			no source in GLUT 3.7 distribution	
-inaccuracies	Geometry and Transformations	provides examples of precision inaccuracy problems	-			no source in GLUT 3.7 distribution	
-hidden	Geometry and Transformations	shows how polygon offset works with depth range	-			no source in GLUT 3.7 distribution	
-stereoview	Geometry and Transformations	shows how to do stereo viewing right	-			no source in GLUT 3.7 distribution	
-clipwide	Geometry and Transformations	shows how to avoid clipping wide lines and points	-			no source in GLUT 3.7 distribution	
-distort	Geometry and Transformations	shows how to correct projection distortion using texture	-			no source in GLUT 3.7 distribution	
-locate	Geometry and Transformations	shows how to pick objects and highlight them	advanced97/highlight.c		mouse drag, keyboard	ok	probable entity: highlight.c (picking + highlighting; name differs in the distribution); links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-occull	Occlusion Culling	shows how to compute an occlusion map and test against it	advanced/occlude.c	extensions: GL_EXT_blend_logic_op GL_EXT_histogram	popup menu, timer callback	ok	entity is occlude.c (occlusion culling via the EXT histogram extension)
-mipmap_lines	Texture Mapping	shows different mipmap generation filters	advanced/mipmap_lines.c	extensions: GL_EXT_texture_object	mouse drag, keyboard	ok	links helper(s): izoom, texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-genmipmap	Texture Mapping	shows how to use the OpenGL pipeline to generate mipmaps	advanced/genmipmap.c	accumulation buffer	keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-textile	Texture Mapping	shows how to tile textures	advanced/textile.c; advanced97/textile.c		popup menu, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-texpage	Texture Mapping	shows how to page textures	advanced97/texpage.c		keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-mippage	Texture Mapping	shows how to page a mipmapped texture	-			no source in GLUT 3.7 distribution	
-textrim	Texture Mapping	shows how to trim textures	advanced/textrim.c		popup menu, mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-textext	Texture Mapping	shows how draw characters with texture maps	advanced/textext.c		mouse drag, keyboard	ok	links helper(s): textmap, texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-terrain	Texture Mapping	shows how to do elevation color coding and metrics	-			no source in GLUT 3.7 distribution	
-contour	Texture Mapping	shows how to do contouring	-			no source in GLUT 3.7 distribution	
-projtex	Texture Mapping	shows how to use projective textures	advanced/projtex.c; advanced97/projtex.c		popup menu, mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-cyl_billboard	Texture Mapping	shows how to do cylindrical billboards	advanced97/billboard.c		mouse drag, keyboard	ok	related entity: billboard.c is a generic billboard demo; links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-sph_billboard	Texture Mapping	shows how to do spherical billboards	advanced97/billboard.c		mouse drag, keyboard	ok	related entity: billboard.c is a generic billboard demo; links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-warp	Texture Mapping	shows how to warp images with textures	advanced/warp.c; advanced97/warp.c		popup menu, keyboard, mouse drag	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-noise	Texture Mapping	shows how to make a filtered noise function	advanced97/noise.c	accumulation buffer	popup menu	ok	
-spectral	Texture Mapping	shows how to make a spectral function from filtered noise	advanced97/spectral.c	accumulation buffer	popup menu	ok	
-spotnoise	Texture Mapping	shows how to use spot noise	-			no source in GLUT 3.7 distribution	
-tex3dsolid	Texture Mapping	renders a solid image with a 3d texture	-			no source in GLUT 3.7 distribution	
-tex3dfunc	Texture Mapping	creates a 2d texture that varies with r value	-			no source in GLUT 3.7 distribution	
-makedetail	Texture Mapping	shows how to create a detail texture	-			no source in GLUT 3.7 distribution	
-detail	Texture Mapping	shows how to use a detail texture	-			no source in GLUT 3.7 distribution	
-aniso	Texture Mapping	shows how to create and use anisotropic textures	-			no source in GLUT 3.7 distribution	
-cutaway	Texture Mapping	shows how to create a gradual cutaway	-			no source in GLUT 3.7 distribution	
-haloed	Line Rendering Techniques	shows how to draw haloed lines using the depth buffer	advanced/haloed.c	stencil buffer; extensions: GL_EXT_polygon_offset	popup menu, keyboard	ok	
-silhouette	Line Rendering Techniques	shows how to draw the silhouette edge of an object with the stencil buffer	advanced/silhouette.c	stencil buffer	popup menu, keyboard	ok	
-solid_to_line	Line Rendering Techniques	shows how to draw solid objects as lines	-			no source in GLUT 3.7 distribution	
-overlap	Line Rendering Techniques	shows how to draw wide, smoothed line loops with rounded edges	-			no source in GLUT 3.7 distribution	
-comp	Blending and Compositing	shows Porter/Duff compositing	advanced/comp.c		keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-transp	Blending and Compositing	shows how to draw transparent objects	-			no source in GLUT 3.7 distribution	no transp.c in the distribution (alphablend.c is listed separately)
-imgproc	Blending and Compositing	shows image processing operations	advanced/imgproc.c	accumulation buffer	mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-transparent	Blending and Compositing	shows transparency, ordering, culling interactions	-			no source in GLUT 3.7 distribution	no transparent.c in the distribution
-zcomposite	Blending and Compositing	shows how to composite depth-buffered images	advanced/zcomposite.c; advanced97/zcomposite.c	stencil buffer; overlay planes	mouse drag, keyboard	ok	
-lineaa	Antialiasing	shows how to draw antialiased lines	-			no source in GLUT 3.7 distribution	
-texaa	Antialiasing	shows how to antialias with texture	-			no source in GLUT 3.7 distribution	
-accumaa	Antialiasing	shows how to antialias a scene with the accumulation buffer	advanced/accumaa.c; advanced97/accumaa.c	accumulation buffer	popup menu, keyboard	ok	
-aalines	Antialiasing	more on antialiased lines	-			no source in GLUT 3.7 distribution	
-aasolid	Antialiasing	shows how to antialias solids	-			no source in GLUT 3.7 distribution	
-envphong	Lighting Techniques	shows how to draw phong highlights with environment mapping	advanced/envphong.c		popup menu, mouse drag, keyboard	ok	
-lightmap2d	Lighting Techniques	shows how to do 2D texture lightmaps	advanced97/lightmap.c		mouse drag, keyboard	ok	covered by the single lightmap.c program; links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-lightmap3d	Lighting Techniques	shows how to do 3D texture lightmaps	advanced97/lightmap.c		mouse drag, keyboard	ok	covered by the single lightmap.c program; links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-bumpmap	Lighting Techniques	shows how to bumpmap with texture	advanced97/bump.c	accumulation buffer; extensions: GL_EXT_blend_subtract	mouse drag, keyboard	ok	entity is bump.c; links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-fresnel	Lighting Techniques	shows an example of how to render Fresnel reflections	-			no source in GLUT 3.7 distribution	
-anisolight	Lighting Techniques	shows an example of how to render anisotropic reflections	-			no source in GLUT 3.7 distribution	
-genspheremap	Scene Realism	shows how to generate sphere maps	advanced97/genspheremap.c		keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-mirror	Scene Realism	shows how to do planar mirror reflections	-			no source in GLUT 3.7 distribution	no mirror.c in the distribution; advanced97/multimirror.c is a different, multi-mirror demo
-projshadow	Scene Realism	shows how to render projection shadows	advanced/projshadow.c	stencil buffer	popup menu, keyboard	ok	
-shadowvol	Scene Realism	shows how to render shadows with shadow volumes	advanced/shadowvol.c	stencil buffer	popup menu, keyboard	ok	
-shadowmap	Scene Realism	shows how to render shadows with shadow maps	advanced/shadowmap.c	extensions: GL_EXT_copy_texture GL_EXT_subtexture GL_SGIX_depth_texture GL_SGIX_shadow GL_SGIX_shadow_ambient	popup menu, mouse drag, keyboard	ok	
-softshadow	Scene Realism	shows how to do soft shadows with the accumulation buffer by jittering light sources	advanced/softshadow.c	accumulation buffer; stencil buffer	popup menu, keyboard	ok	
-softshadow2	Scene Realism	shows how to do soft shadows by creating lighting textures with the accumulation buffer	advanced97/softshadow2.c	accumulation buffer	popup menu, keyboard	ok	
-screendoor	Transparency	shows how to do screen-door transparency	advanced97/screendoor.c		keyboard	ok	
-alphablend	Transparency	shows how to do transparency with alpha blending	advanced97/alphablend.c		keyboard	ok	
-convolve	Image Processing	shows how to convolve with the accumulation buffer	advanced/convolve.c	accumulation buffer	popup menu, keyboard	ok	
-cmatrix	Image Processing	shows how to modify colors with a color matrix (listed in the notes without a .c suffix)	-			no source in GLUT 3.7 distribution	
-dissolve	Special Effects	shows how to do dissolves with the stencil buffer	advanced/dissolve.c; advanced97/dissolve.c	stencil buffer	popup menu, mouse drag, keyboard	ok	
-motionblur	Special Effects	shows how to do motion blur with the accumulation buffer	advanced/motionblur.c	accumulation buffer	popup menu, keyboard	ok	
-field	Special Effects	shows how to achieve depth of field effects with the accumulation buffer (listed in the notes under Special Effects, with the stencil buffer)	advanced/field.c	accumulation buffer	popup menu, keyboard	ok	
-npr	Illustration and Artistic Techniques	shows how to implement a non-photorealistic lighting model	-			no source in GLUT 3.7 distribution	
-hatch	Illustration and Artistic Techniques	shows how to do 3D cross-hatching	-			no source in GLUT 3.7 distribution	
-2d	Illustration and Artistic Techniques	shows how to do 2D rendering	-			no source in GLUT 3.7 distribution	
-join	Illustration and Artistic Techniques	shows how to do various styles of line joins	-			no source in GLUT 3.7 distribution	
-paint	Illustration and Artistic Techniques	shows how to generate an abstract image from a source image	advanced97/paint.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-plate	Scientific Visualization Techniques	shows simple scalar field visualization	-			no source in GLUT 3.7 distribution	
-vol2dtex	Scientific Visualization Techniques	volume visualization with 2D textures	-			no source in GLUT 3.7 distribution	no direct entity; closest is advanced97/volume.c (3D textures)
-vol3dtex	Scientific Visualization Techniques	volume visualization with 3D textures	advanced97/volume.c	extensions: GL_EXT_blend_color GL_EXT_texture3D GL_EXT_texture3d	mouse drag, keyboard	ok	entity is volume.c (volume rendering with a 3D texture); links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-lic	Scientific Visualization Techniques	shows how to compute a line integral convolution	-			no source in GLUT 3.7 distribution	
-illumline	Scientific Visualization Techniques	shows how to use lit stream lines for vector field visualization	-			no source in GLUT 3.7 distribution	
-smoke	Natural Phenomena	shows how to render smoke	advanced97/smoke.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-smoke3d	Natural Phenomena	shows how to render 3D smoke using volumetric techniques	-			no source in GLUT 3.7 distribution	no direct entity; advanced97/smoke.c is the 2D-texture smoke demo
-vapor	Natural Phenomena	shows how render a vapor trail	advanced97/vapor.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-texmovie	Natural Phenomena	shows how to create a texture movie	advanced97/texmovie.c		keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-fire	Natural Phenomena	shows how to animate fire (also listed as: shows how to render fire using movie loops)	advanced97/fire.c		mouse drag, keyboard	ok	links helper(s): d, sm, texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-explode	Natural Phenomena	shows how to create an explosion	advanced97/explode.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-dscloud	Natural Phenomena	create a cloud image using diamond-square technique	-			no source in GLUT 3.7 distribution	
-cloud	Natural Phenomena	shows how to render a cloud layer	advanced97/cloud.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-cloudlayer	Natural Phenomena	shows how to create ground fog	-			no source in GLUT 3.7 distribution	
-cloud3d	Natural Phenomena	shows how to render a 3D cloud using volumetric techniques	-			no source in GLUT 3.7 distribution	no direct entity; advanced97/cloud.c / cloudl.c render cloud layers
-water	Natural Phenomena	shows an example water rendering technique	advanced97/water.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-bubble	Natural Phenomena	shows an example of how to render a bubble	advanced97/bubble.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-underwater	Natural Phenomena	shows an example of rendering an underwater scene	advanced97/underwater.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)
-lightpoint	Natural Phenomena	shows how to render point light sources	-			no source in GLUT 3.7 distribution	
-particle	Natural Phenomena	shows how to create particle systems	advanced/pointburst.c	extensions: GL_EXT_point_parameters	popup menu, mouse drag, keyboard	ok	entity is pointburst.c (particle effects with EXT point parameters)
-snow	Natural Phenomena	shows an example of rendering falling snow	-			no source in GLUT 3.7 distribution	
-rain	Natural Phenomena	shows an example of rendering falling rain	-			no source in GLUT 3.7 distribution	
-complexity	Application Tuning	shows how to visualize depth complexity for a scene	advanced97/complexity.c	stencil buffer	popup menu, mouse drag, keyboard	ok	
+# build_egl_shim was measured on Ubuntu 24.04 against ../egl-shim (EGL surfaceless, Mesa llvmpipe), 2026-12-03.
+name	course_section	description	entity_in_glut_3.7	requirements	glut_interaction	build_ubuntu_freeglut	notes	build_egl_shim
+tvertex	Modeling	show problems caused by t-vertices	advanced/tvertex.c		popup menu, mouse drag, keyboard	ok		ok
+quad_decomp	Modeling	shows example of quadrilateral decomposition	-			no source in GLUT 3.7 distribution		
+tess	Modeling	shows examples of sphere tessellation	advanced/tess.c; advanced97/tess.c		popup menu, mouse drag, keyboard	ok	links helper(s): sphere; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+cap	Modeling	shows how to cap the region exposed by a clipping plane	-			no source in GLUT 3.7 distribution		
+csg	Modeling	shows how to render CSG solids with the stencil buffer	advanced/csg.c; advanced97/csg.c	stencil buffer	popup menu, mouse drag, keyboard	ok		ok
+gen_normals	Modeling	shows how to generate correct normals	-			no source in GLUT 3.7 distribution		
+depth	Geometry and Transformations	compare screen and eye space z	-			no source in GLUT 3.7 distribution		
+decal	Geometry and Transformations	shows how to decal coplanar polygons with the stencil buffer	advanced/decal.c; advanced97/decal.c	stencil buffer	keyboard, popup menu, mouse drag	ok		ok
+hiddenline	Geometry and Transformations	shows how to render wireframe objects with hidden lines	advanced/hiddenline.c	stencil buffer	popup menu, keyboard	ok		ok
+stereo	Geometry and Transformations	shows how to generate stereo image pairs	-			no source in GLUT 3.7 distribution		
+tile	Geometry and Transformations	shows how to tile images	-			no source in GLUT 3.7 distribution		
+raster	Geometry and Transformations	shows how to move the current raster position off-screen	-			no source in GLUT 3.7 distribution		
+frustum_z	Geometry and Transformations	shows an object and its place in view frustum	-			no source in GLUT 3.7 distribution		
+inaccuracies	Geometry and Transformations	provides examples of precision inaccuracy problems	-			no source in GLUT 3.7 distribution		
+hidden	Geometry and Transformations	shows how polygon offset works with depth range	-			no source in GLUT 3.7 distribution		
+stereoview	Geometry and Transformations	shows how to do stereo viewing right	-			no source in GLUT 3.7 distribution		
+clipwide	Geometry and Transformations	shows how to avoid clipping wide lines and points	-			no source in GLUT 3.7 distribution		
+distort	Geometry and Transformations	shows how to correct projection distortion using texture	-			no source in GLUT 3.7 distribution		
+locate	Geometry and Transformations	shows how to pick objects and highlight them	advanced97/highlight.c		mouse drag, keyboard	ok	probable entity: highlight.c (picking + highlighting; name differs in the distribution); links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+occull	Occlusion Culling	shows how to compute an occlusion map and test against it	advanced/occlude.c	extensions: GL_EXT_blend_logic_op GL_EXT_histogram	popup menu, timer callback	ok	entity is occlude.c (occlusion culling via the EXT histogram extension)	ok
+mipmap_lines	Texture Mapping	shows different mipmap generation filters	advanced/mipmap_lines.c	extensions: GL_EXT_texture_object	mouse drag, keyboard	ok	links helper(s): izoom, texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+genmipmap	Texture Mapping	shows how to use the OpenGL pipeline to generate mipmaps	advanced/genmipmap.c	accumulation buffer	keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+textile	Texture Mapping	shows how to tile textures	advanced/textile.c; advanced97/textile.c		popup menu, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+texpage	Texture Mapping	shows how to page textures	advanced97/texpage.c		keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+mippage	Texture Mapping	shows how to page a mipmapped texture	-			no source in GLUT 3.7 distribution		
+textrim	Texture Mapping	shows how to trim textures	advanced/textrim.c		popup menu, mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+textext	Texture Mapping	shows how draw characters with texture maps	advanced/textext.c		mouse drag, keyboard	ok	links helper(s): textmap, texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+terrain	Texture Mapping	shows how to do elevation color coding and metrics	-			no source in GLUT 3.7 distribution		
+contour	Texture Mapping	shows how to do contouring	-			no source in GLUT 3.7 distribution		
+projtex	Texture Mapping	shows how to use projective textures	advanced/projtex.c; advanced97/projtex.c		popup menu, mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+cyl_billboard	Texture Mapping	shows how to do cylindrical billboards	advanced97/billboard.c		mouse drag, keyboard	ok	related entity: billboard.c is a generic billboard demo; links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+sph_billboard	Texture Mapping	shows how to do spherical billboards	advanced97/billboard.c		mouse drag, keyboard	ok	related entity: billboard.c is a generic billboard demo; links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+warp	Texture Mapping	shows how to warp images with textures	advanced/warp.c; advanced97/warp.c		popup menu, keyboard, mouse drag	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+noise	Texture Mapping	shows how to make a filtered noise function	advanced97/noise.c	accumulation buffer	popup menu	ok		ok
+spectral	Texture Mapping	shows how to make a spectral function from filtered noise	advanced97/spectral.c	accumulation buffer	popup menu	ok		ok
+spotnoise	Texture Mapping	shows how to use spot noise	-			no source in GLUT 3.7 distribution		
+tex3dsolid	Texture Mapping	renders a solid image with a 3d texture	-			no source in GLUT 3.7 distribution		
+tex3dfunc	Texture Mapping	creates a 2d texture that varies with r value	-			no source in GLUT 3.7 distribution		
+makedetail	Texture Mapping	shows how to create a detail texture	-			no source in GLUT 3.7 distribution		
+detail	Texture Mapping	shows how to use a detail texture	-			no source in GLUT 3.7 distribution		
+aniso	Texture Mapping	shows how to create and use anisotropic textures	-			no source in GLUT 3.7 distribution		
+cutaway	Texture Mapping	shows how to create a gradual cutaway	-			no source in GLUT 3.7 distribution		
+haloed	Line Rendering Techniques	shows how to draw haloed lines using the depth buffer	advanced/haloed.c	stencil buffer; extensions: GL_EXT_polygon_offset	popup menu, keyboard	ok		ok
+silhouette	Line Rendering Techniques	shows how to draw the silhouette edge of an object with the stencil buffer	advanced/silhouette.c	stencil buffer	popup menu, keyboard	ok		ok
+solid_to_line	Line Rendering Techniques	shows how to draw solid objects as lines	-			no source in GLUT 3.7 distribution		
+overlap	Line Rendering Techniques	shows how to draw wide, smoothed line loops with rounded edges	-			no source in GLUT 3.7 distribution		
+comp	Blending and Compositing	shows Porter/Duff compositing	advanced/comp.c		keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+transp	Blending and Compositing	shows how to draw transparent objects	-			no source in GLUT 3.7 distribution	no transp.c in the distribution (alphablend.c is listed separately)	
+imgproc	Blending and Compositing	shows image processing operations	advanced/imgproc.c	accumulation buffer	mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+transparent	Blending and Compositing	shows transparency, ordering, culling interactions	-			no source in GLUT 3.7 distribution	no transparent.c in the distribution	
+zcomposite	Blending and Compositing	shows how to composite depth-buffered images	advanced/zcomposite.c; advanced97/zcomposite.c	stencil buffer; overlay planes	mouse drag, keyboard	ok		no: draws into a GLUT overlay plane, which the shim does not provide
+lineaa	Antialiasing	shows how to draw antialiased lines	-			no source in GLUT 3.7 distribution		
+texaa	Antialiasing	shows how to antialias with texture	-			no source in GLUT 3.7 distribution		
+accumaa	Antialiasing	shows how to antialias a scene with the accumulation buffer	advanced/accumaa.c; advanced97/accumaa.c	accumulation buffer	popup menu, keyboard	ok		ok
+aalines	Antialiasing	more on antialiased lines	-			no source in GLUT 3.7 distribution		
+aasolid	Antialiasing	shows how to antialias solids	-			no source in GLUT 3.7 distribution		
+envphong	Lighting Techniques	shows how to draw phong highlights with environment mapping	advanced/envphong.c		popup menu, mouse drag, keyboard	ok		ok
+lightmap2d	Lighting Techniques	shows how to do 2D texture lightmaps	advanced97/lightmap.c		mouse drag, keyboard	ok	covered by the single lightmap.c program; links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+lightmap3d	Lighting Techniques	shows how to do 3D texture lightmaps	advanced97/lightmap.c		mouse drag, keyboard	ok	covered by the single lightmap.c program; links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+bumpmap	Lighting Techniques	shows how to bumpmap with texture	advanced97/bump.c	accumulation buffer; extensions: GL_EXT_blend_subtract	mouse drag, keyboard	ok	entity is bump.c; links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+fresnel	Lighting Techniques	shows an example of how to render Fresnel reflections	-			no source in GLUT 3.7 distribution		
+anisolight	Lighting Techniques	shows an example of how to render anisotropic reflections	-			no source in GLUT 3.7 distribution		
+genspheremap	Scene Realism	shows how to generate sphere maps	advanced97/genspheremap.c		keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+mirror	Scene Realism	shows how to do planar mirror reflections	-			no source in GLUT 3.7 distribution	no mirror.c in the distribution; advanced97/multimirror.c is a different, multi-mirror demo	
+projshadow	Scene Realism	shows how to render projection shadows	advanced/projshadow.c	stencil buffer	popup menu, keyboard	ok		ok
+shadowvol	Scene Realism	shows how to render shadows with shadow volumes	advanced/shadowvol.c	stencil buffer	popup menu, keyboard	ok		ok
+shadowmap	Scene Realism	shows how to render shadows with shadow maps	advanced/shadowmap.c	extensions: GL_EXT_copy_texture GL_EXT_subtexture GL_SGIX_depth_texture GL_SGIX_shadow GL_SGIX_shadow_ambient	popup menu, mouse drag, keyboard	ok		ok
+softshadow	Scene Realism	shows how to do soft shadows with the accumulation buffer by jittering light sources	advanced/softshadow.c	accumulation buffer; stencil buffer	popup menu, keyboard	ok		ok
+softshadow2	Scene Realism	shows how to do soft shadows by creating lighting textures with the accumulation buffer	advanced97/softshadow2.c	accumulation buffer	popup menu, keyboard	ok		ok
+screendoor	Transparency	shows how to do screen-door transparency	advanced97/screendoor.c		keyboard	ok		ok
+alphablend	Transparency	shows how to do transparency with alpha blending	advanced97/alphablend.c		keyboard	ok		ok
+convolve	Image Processing	shows how to convolve with the accumulation buffer	advanced/convolve.c	accumulation buffer	popup menu, keyboard	ok		ok
+cmatrix	Image Processing	shows how to modify colors with a color matrix (listed in the notes without a .c suffix)	-			no source in GLUT 3.7 distribution		
+dissolve	Special Effects	shows how to do dissolves with the stencil buffer	advanced/dissolve.c; advanced97/dissolve.c	stencil buffer	popup menu, mouse drag, keyboard	ok		ok
+motionblur	Special Effects	shows how to do motion blur with the accumulation buffer	advanced/motionblur.c	accumulation buffer	popup menu, keyboard	ok		ok
+field	Special Effects	shows how to achieve depth of field effects with the accumulation buffer (listed in the notes under Special Effects, with the stencil buffer)	advanced/field.c	accumulation buffer	popup menu, keyboard	ok		ok
+npr	Illustration and Artistic Techniques	shows how to implement a non-photorealistic lighting model	-			no source in GLUT 3.7 distribution		
+hatch	Illustration and Artistic Techniques	shows how to do 3D cross-hatching	-			no source in GLUT 3.7 distribution		
+2d	Illustration and Artistic Techniques	shows how to do 2D rendering	-			no source in GLUT 3.7 distribution		
+join	Illustration and Artistic Techniques	shows how to do various styles of line joins	-			no source in GLUT 3.7 distribution		
+paint	Illustration and Artistic Techniques	shows how to generate an abstract image from a source image	advanced97/paint.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+plate	Scientific Visualization Techniques	shows simple scalar field visualization	-			no source in GLUT 3.7 distribution		
+vol2dtex	Scientific Visualization Techniques	volume visualization with 2D textures	-			no source in GLUT 3.7 distribution	no direct entity; closest is advanced97/volume.c (3D textures)	
+vol3dtex	Scientific Visualization Techniques	volume visualization with 3D textures	advanced97/volume.c	extensions: GL_EXT_blend_color GL_EXT_texture3D GL_EXT_texture3d	mouse drag, keyboard	ok	entity is volume.c (volume rendering with a 3D texture); links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+lic	Scientific Visualization Techniques	shows how to compute a line integral convolution	-			no source in GLUT 3.7 distribution		
+illumline	Scientific Visualization Techniques	shows how to use lit stream lines for vector field visualization	-			no source in GLUT 3.7 distribution		
+smoke	Natural Phenomena	shows how to render smoke	advanced97/smoke.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+smoke3d	Natural Phenomena	shows how to render 3D smoke using volumetric techniques	-			no source in GLUT 3.7 distribution	no direct entity; advanced97/smoke.c is the 2D-texture smoke demo	
+vapor	Natural Phenomena	shows how render a vapor trail	advanced97/vapor.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+texmovie	Natural Phenomena	shows how to create a texture movie	advanced97/texmovie.c		keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+fire	Natural Phenomena	shows how to animate fire (also listed as: shows how to render fire using movie loops)	advanced97/fire.c		mouse drag, keyboard	ok	links helper(s): d, sm, texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+explode	Natural Phenomena	shows how to create an explosion	advanced97/explode.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+dscloud	Natural Phenomena	create a cloud image using diamond-square technique	-			no source in GLUT 3.7 distribution		
+cloud	Natural Phenomena	shows how to render a cloud layer	advanced97/cloud.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+cloudlayer	Natural Phenomena	shows how to create ground fog	-			no source in GLUT 3.7 distribution		
+cloud3d	Natural Phenomena	shows how to render a 3D cloud using volumetric techniques	-			no source in GLUT 3.7 distribution	no direct entity; advanced97/cloud.c / cloudl.c render cloud layers	
+water	Natural Phenomena	shows an example water rendering technique	advanced97/water.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+bubble	Natural Phenomena	shows an example of how to render a bubble	advanced97/bubble.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+underwater	Natural Phenomena	shows an example of rendering an underwater scene	advanced97/underwater.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+lightpoint	Natural Phenomena	shows how to render point light sources	-			no source in GLUT 3.7 distribution		
+particle	Natural Phenomena	shows how to create particle systems	advanced/pointburst.c	extensions: GL_EXT_point_parameters	popup menu, mouse drag, keyboard	ok	entity is pointburst.c (particle effects with EXT point parameters)	ok
+snow	Natural Phenomena	shows an example of rendering falling snow	-			no source in GLUT 3.7 distribution		
+rain	Natural Phenomena	shows an example of rendering falling rain	-			no source in GLUT 3.7 distribution		
+complexity	Application Tuning	shows how to visualize depth complexity for a scene	advanced97/complexity.c	stencil buffer	popup menu, mouse drag, keyboard	ok		ok
