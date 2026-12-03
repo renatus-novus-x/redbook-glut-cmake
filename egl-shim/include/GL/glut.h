@@ -184,6 +184,39 @@ int  glutExtensionSupported(const char *extension);
  * shim and are not made to link. */
 int  glutLayerGet(GLenum query);
 
+/* --- OpenGL EXT entry points supplied by the shim -------------------------
+ * These are GL entry points, not GLUT ones; they are declared here
+ * because the shim defines them (see glut_shim.c). Some libGL builds
+ * export only the core name of an entry point that also exists under
+ * an older EXT name — the NetBSD 11.1 base libGL (Mesa 21.3.7) is
+ * such a build (verified against its libGL.so.3.0 symbol table) — so
+ * a sample written against the EXT name fails to link there even
+ * though the functionality itself is present. For each EXT name the
+ * samples in this repository actually use and that libGL build lacks,
+ * the shim provides a definition forwarding to the core entry point,
+ * whose signature is identical (the histogram pair is resolved
+ * lazily through eglGetProcAddress — see glut_shim.c for why).
+ * No speculative aliases: the EXT names
+ * that build already exports (glBindTextureEXT, glTexImage3DEXT,
+ * glBlendEquationEXT, ...) are deliberately not redefined. */
+void glPolygonOffsetEXT(GLfloat factor, GLfloat units);
+void glCopyTexImage2DEXT(GLenum target, GLint level,
+                         GLenum internalformat, GLint x, GLint y,
+                         GLsizei width, GLsizei height, GLint border);
+void glCopyTexSubImage2DEXT(GLenum target, GLint level,
+                            GLint xoffset, GLint yoffset,
+                            GLint x, GLint y,
+                            GLsizei width, GLsizei height);
+void glTexSubImage2DEXT(GLenum target, GLint level,
+                        GLint xoffset, GLint yoffset,
+                        GLsizei width, GLsizei height,
+                        GLenum format, GLenum type,
+                        const GLvoid *pixels);
+void glHistogramEXT(GLenum target, GLsizei width,
+                    GLenum internalformat, GLboolean sink);
+void glGetHistogramEXT(GLenum target, GLboolean reset,
+                       GLenum format, GLenum type, GLvoid *values);
+
 /* --- Menus (registered and ignored: the shim has no interaction, so
  * no menu can ever be shown or picked; this matches the treatment of
  * the input callbacks above) ------------------------------------------- */

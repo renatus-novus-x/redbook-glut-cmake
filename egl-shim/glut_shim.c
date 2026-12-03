@@ -541,6 +541,92 @@ int glutLayerGet(GLenum query)
     }
 }
 
+/* ------------------------------------------- EXT alias entry points
+ * Definitions for the EXT-named GL entry points declared in the shim
+ * header. Each forwards to the core entry point of the same signature
+ * (the histogram pair forwards indirectly — see its comment below):
+ * the EXT names below are the ones the SGI Advanced samples use that
+ * the NetBSD 11.1 base libGL does not export (it exports the core
+ * names only — checked against the libGL.so.3.0 symbol table, and
+ * first hit in the field by adv_haloed / glPolygonOffsetEXT). On
+ * libGL builds that do export the EXT names these definitions simply
+ * interpose, with identical behaviour. */
+void glPolygonOffsetEXT(GLfloat factor, GLfloat units)
+{
+    glPolygonOffset(factor, units);
+}
+
+void glCopyTexImage2DEXT(GLenum target, GLint level,
+                         GLenum internalformat, GLint x, GLint y,
+                         GLsizei width, GLsizei height, GLint border)
+{
+    glCopyTexImage2D(target, level, internalformat, x, y,
+                     width, height, border);
+}
+
+void glCopyTexSubImage2DEXT(GLenum target, GLint level,
+                            GLint xoffset, GLint yoffset,
+                            GLint x, GLint y,
+                            GLsizei width, GLsizei height)
+{
+    glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y,
+                        width, height);
+}
+
+void glTexSubImage2DEXT(GLenum target, GLint level,
+                        GLint xoffset, GLint yoffset,
+                        GLsizei width, GLsizei height,
+                        GLenum format, GLenum type,
+                        const GLvoid *pixels)
+{
+    glTexSubImage2D(target, level, xoffset, yoffset, width, height,
+                    format, type, pixels);
+}
+
+/* The histogram pair is forwarded indirectly, through
+ * eglGetProcAddress(): the core glHistogram / glGetHistogram are
+ * imaging-subset entry points that some link setups do not export
+ * (the GLVND libOpenGL this repository's root project links against
+ * has neither), so a direct reference from this file would make
+ * every program that links the shim fail to link there, whether or
+ * not it uses histograms. The lookup happens on first use; if the
+ * core entry point cannot be found the call is a no-op. That case
+ * is not expected to be reached in practice: the one sample that
+ * uses these entry points (occlude) checks
+ * glutExtensionSupported("GL_EXT_histogram") first and exits before
+ * calling them on implementations that lack the extension. */
+typedef void (*RBHistogramProc)(GLenum target, GLsizei width,
+                                GLenum internalformat, GLboolean sink);
+typedef void (*RBGetHistogramProc)(GLenum target, GLboolean reset,
+                                   GLenum format, GLenum type,
+                                   GLvoid *values);
+
+void glHistogramEXT(GLenum target, GLsizei width,
+                    GLenum internalformat, GLboolean sink)
+{
+    static RBHistogramProc proc = NULL;
+    static int tried = 0;
+    if (!tried) {
+        tried = 1;
+        proc = (RBHistogramProc)eglGetProcAddress("glHistogram");
+    }
+    if (proc != NULL)
+        proc(target, width, internalformat, sink);
+}
+
+void glGetHistogramEXT(GLenum target, GLboolean reset,
+                       GLenum format, GLenum type, GLvoid *values)
+{
+    static RBGetHistogramProc proc = NULL;
+    static int tried = 0;
+    if (!tried) {
+        tried = 1;
+        proc = (RBGetHistogramProc)eglGetProcAddress("glGetHistogram");
+    }
+    if (proc != NULL)
+        proc(target, reset, format, type, values);
+}
+
 /* Suppress "defined but not used" for callbacks we only store. */
 static void rb_keep_refs(void)
 {
