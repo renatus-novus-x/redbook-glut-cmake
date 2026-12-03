@@ -8,19 +8,30 @@
 `model`、第三陣 — `aargb`、`drawf`、`font`、`stroke`、`list`、
 `picksquare`、`bezcurve`、`clip`、`torus`、`double`、`robot`、
 第四陣 — `mipmap`、`texbind`、`texsub`、`wrap`、
-`texturesurf`、`texgen`
+`texturesurf`、`texgen`、
+第五陣 — `scene`、`surface`、`trim`、`tess`、`tesswind`、
+`quadric`、`bezmesh`、`bezsurf`、`movelight`、`fog`、`alpha3D`、
+`stencil`、`polys`、`polyoff`、`image`、`varray`、`aapoly`、
+`pickdepth`、`select`、`teapots`
 （無改造のソースを [EGL シム](egl-shim.ja.md) に対してビルド）
 
 ## 結論
 
-**28本すべてが NetBSD/x68k で合格しました。** EGL の surfaceless
+**48本すべてが NetBSD/x68k で合格しました。** EGL の surfaceless
 プラットフォームと Mesa のソフトウェアラスタライザ (softpipe) で
-68030 ゲスト (ix68k、第四陣以降は pix68k) 上にオフスクリーン
-描画した出力は、Ubuntu の基準画像と目視・統計の両方で一致して
-います。`cube`、`alpha`、`checker`、`aargb`、`drawf`、`font`、
-`picksquare`、`torus`、`mipmap`、`texbind`、`texsub`、`wrap` は
-ピクセル完全一致です。**これで全56本のうち28本が NetBSD/x68k で
-描画済みになりました。**
+オフスクリーン描画した出力は — 第一陣から第四陣は 68030 ゲスト
+(ix68k、続いて pix68k)、第五陣はローカルにパッチを当てた
+カーネルの下で pix68k の 68060 CPU 上 — Ubuntu の基準画像と
+目視・統計の両方で一致しています。`cube`、`alpha`、`checker`、
+`aargb`、`drawf`、`font`、`picksquare`、`torus`、`mipmap`、
+`texbind`、`texsub`、`wrap`、`polys`、`image`、`pickdepth` は
+ピクセル完全一致で、`aapoly` の差分は 1 px のみです。**これで
+全56本のうち48本が NetBSD/x68k で描画済みになりました。**
+シムでの分類の A 分類 (意味のある初回フレームを描けるサンプル)
+はこれで全て完了しました。残りは、シムでは忠実に描けない
+(カラーインデックスまたはアキュムレーションバッファを要求する)
+C 分類の5本で、最低優先の記録枠として残してあるものと、初回
+フレームが仕様上空白になる B 分類の3本です。
 
 ## この経路に至った経緯
 
@@ -42,8 +53,11 @@ freeglut は pkgsrc から入手できます。しかし、その一段下で経
   1つだけと特定できました：
   * **pix68k** (68060) では、試したすべてのドライバ構成で
     `eglCreateContext` の内部でマシンが**リセット**します。
-    ix68k では再現しないため、Mesa/NetBSD 側ではなく
-    エミュレータ側の問題として扱っています。
+    ix68k では再現しません。当初はエミュレータ側の問題と
+    みていましたが、後の調査 (第五陣参照) で、これは
+    68040/060 用 pmap のアドレス空間不足による NetBSD
+    カーネルの panic であり、ローカルにパッチを当てた
+    カーネルで解消することが分かりました。
   * **ix68k** (68030) では全経路が完走します — ただしゲストに
     十分なスワップがあることが条件です。スワップ 32 MB だけでは
     `eglCreateContext` でプロセスが kill され (SIGKILL。スワップ
@@ -387,13 +401,205 @@ softpipe）で実際に描画された出力です。サンプルごとに1枚�
 
 ![texgen — NetBSD/x68k 描画結果](screenshots/netbsd-egl/texgen.png)
 
+## 結果 — 第五陣
+
+第五陣は優先順位キューの第3段で、照明・NURBS・テッセレー
+ション系のサンプルに、シムへティーポット実装が移植された
+ことで描画可能になった `teapots` を加えたものです。この陣
+では実行環境も再び変わりました。上記の pix68k 68060 の
+「リセット」は、調査の結果 **NetBSD カーネルの panic** と
+特定されました。68040/060 用 pmap の経路では、ユーザの
+レベル2ディスクリプタブロックが実質 32 MB 領域×7個に制限
+され、しかも解放されないため、コンテキスト作成時に Mesa
+がアドレス空間を広く触ると8個目の領域に触れて panic
+(`panic: enter: out of address space`) します。これを解消
+するローカルパッチを当てたカーネル — 上限を31領域へ引き
+上げ、物理連続なセグメントテーブルの確保を新設し、上限に
+達した場合も panic せず ENOMEM を返す — を使いました。
+このパッチはローカルのもので、NetBSD 11.1 には含まれて
+いません。この構成で、本陣は **pix68k ゲストの 68060 CPU
+の内側で全て** (75 MHz、RAM 140 MB、ヘッドレス＋`--no-wait`)
+実行しました。ビルドは1本 10〜14秒、実行は 3〜27秒で、
+ドライバ全体 (ビルド＋実行＋キャリア書き戻し＋読み戻し
+照合、全20本) は**ゲスト時間 853 秒**でした。スワップ
+使用量は終始 0 (RAM 140 MB で逼迫なし) で、panic も発生
+しませんでした。なお、速度実測の際に見つかったキャリア
+書き戻しの問題 (ゲスト側ドライバがキャリア容量を超えて
+書き、エラーが無言で捨てられていた件) は事前に解消し、
+確立したレイアウトで実行しています。
+
+**全20本が合格しました。** すべてのビルドと実行が rc = 0 で
+終了し、うち3本 (`polys`、`image`、`pickdepth`) はピクセル
+完全一致、`aapoly` の差分はちょうど 1 px です。残りは
+0.01〜2.38% で、主体は `smooth` や `colormat` と同じ、
+m68k 版 softpipe の浮動小数点精度差による陰影の階調差です。
+
+| サンプル | バイナリ (バイト) | 実行時間 | 出力 | 背景以外ピクセル (実測 / 基準) | 色数 (実測 / 基準) | 差分画素 | 判定 |
+|---|---|---|---|---|---|---|---|
+| scene | 46,840 | 27秒 | 500×500 | 27.64% / 27.64% (69,111 px、画素数一致) | 205 / 205 | 1.29% | 合格 |
+| surface | 47,828 | 15秒 | 500×500 | 31.95% / 31.95% (79,870 px、画素数一致) | 229 / 229 | 1.09% | 合格 |
+| trim | 47,896 | 14秒 | 500×500 | 26.03% / 26.04% (65,080 / 65,088 px) | 244 / 243 | 0.86% | 合格 |
+| tess | 48,864 | 10秒 | 500×500 | 10.50% / 10.50% (26,245 / 26,250 px) | 8,752 / 8,752 | 0.55% | 合格 |
+| tesswind | 50,104 | 10秒 | 500×500 | 19.85% / 19.85% (49,630 / 49,625 px) | 2 / 2 | 0.01% | 合格 |
+| quadric | 48,064 | 11秒 | 500×500 | 12.04% / 12.05% (30,095 / 30,117 px) | 195 / 195 | 1.04% | 合格 |
+| bezmesh | 47,212 | 11秒 | 500×500 | 16.94% / 16.94% (42,348 / 42,349 px) | 237 / 237 | 0.75% | 合格 |
+| bezsurf | 47,188 | 10秒 | 500×500 | 1.48% / 1.47% (3,702 / 3,680 px) | 2 / 2 | 0.57% | 合格 |
+| movelight | 46,988 | 11秒 | 500×500 | 21.56% / 21.56% (53,906 px、画素数一致) | 197 / 197 | 1.11% | 合格 |
+| fog | 47,296 | 14秒 | 500×500 | 9.79% / 9.79% (24,480 px、画素数一致) | 2,124 / 2,128 | 0.62% | 合格 |
+| alpha3D | 47,252 | 10秒 | 500×500 | 9.62% / 9.62% (24,049 / 24,050 px) | 1,128 / 1,130 | 0.32% | 合格 |
+| stencil | 47,936 | 10秒 | 400×400 | 18.35% / 18.35% (29,363 px、画素数一致) | 4,930 / 4,919 | 1.98% | 合格 |
+| polys | 46,940 | 5秒 | 350×150 | 33.09% / 33.09% (17,370 px、画素数一致) | 2 / 2 | 0.00% | 合格 — ピクセル完全一致 |
+| polyoff | 48,368 | 7秒 | 300×300 | 18.92% / 18.92% (17,032 px、画素数一致) | 204 / 204 | 1.76% | 合格 |
+| image | 47,100 | 5秒 | 250×250 | 3.28% / 3.28% (2,048 px、画素数一致) | 2 / 2 | 0.00% | 合格 — ピクセル完全一致 |
+| varray | 47,536 | 7秒 | 350×350 | 36.73% / 36.73% (45,000 px、画素数一致) | 20,742 / 20,733 | 2.37% | 合格 |
+| aapoly | 47,500 | 3秒 | 200×200 | 9.19% / 9.19% (3,675 / 3,676 px) | 3,672 / 3,673 | 0.00% (1 px) | 合格 |
+| pickdepth | 48,608 | 5秒 | 200×200 | 62.50% / 62.50% (25,000 px、画素数一致) | 4 / 4 | 0.00% | 合格 — ピクセル完全一致 |
+| select | 49,004 | 4秒 | 200×200 | 2.55% / 2.54% (1,019 / 1,017 px) | 5 / 5 | 0.80% | 合格 |
+| teapots | 49,476 | 26秒 | 500×600 | 20.58% / 20.56% (61,728 / 61,678 px) | 17,482 / 17,454 | 2.38% | 合格 |
+
+サンプルごとの注記：
+
+* **scene** — 円錐台の上のトーラスと背後の球。画素数・色数は
+  一致し、差分は陰影の階調差です。
+* **surface** — ハイライトのある NURBS 曲面。画素数は一致し、
+  差分は階調レベルです。
+* **trim** — トリミングされた NURBS 曲面。背景以外が基準より
+  8 px 少なく、色数が1色多い。
+* **tess** — GLU テッセレータによる穴あき四角形と虹色の星。
+  背景以外が 5 px 少なく、色数は一致。
+* **tesswind** — ワインディングルールのテッセレーション。
+  差分 0.01% は本陣の非ゼロ最小です。
+* **quadric** — GLU 二次曲面オブジェクト。外接矩形が縦横とも
+  1 px 大きい。ラスタライズ端の丸め差の範囲です。
+* **bezmesh** — ベジェメッシュ。背景以外が 1 px 少ない。
+* **bezsurf** — ベジェ曲面。外接矩形が横に 1 px 大きく、
+  そのほかは階調レベルです。
+* **movelight** — 動く光源の下の照明された立方体 (初回
+  フレームの姿勢)。画素数は一致。
+* **fog** — 霧に沈む5つの赤い球。色数が4色少なく、構図は
+  一致しています。
+* **alpha3D** — 3次元のアルファブレンド。背景以外が 1 px
+  少なく、色数が2色少ない。
+* **stencil** — ダイヤ型のステンシルマスク越しに見える青い
+  球と黄色いトーラス。色数が11色多く、差分 1.98%。
+* **polys** — ステンシルマスク付きポリゴン。**差分ピクセル
+  0**。
+* **polyoff** — ポリゴンオフセット。画素数は一致し、差分
+  1.76% は階調差です。
+* **image** — ピクセル描画の画像。**差分ピクセル 0**。
+* **varray** — 頂点配列による描画。色数が9色多く、差分
+  2.37% は本陣最大級ですが、陰影の階調差であり、画素数と
+  構図は一致しています。
+* **aapoly** — アンチエイリアスされたポリゴン。画像全体で
+  **差分はちょうど 1 px**。
+* **pickdepth** — 深さ読み出し付きピッキング (初回フレームの
+  画像)。**差分ピクセル 0**。
+* **select** — セレクションモードの描画 (初回フレームの
+  画像)。背景以外が 2 px 多い。
+* **teapots** — 素材違いのティーポット 24 個 (4列×6行)。
+  シムへ移植したティーポット実装を最も直接的に使うサンプルで、
+  NetBSD/x68k でも描画できました。差分 2.38% は本陣最大で、
+  多数の照明面にわたる陰影の階調差です。背景以外が 50 px、
+  色数が28色多いものの、構図は基準と一致しています。
+
+### 描画結果 — 第五陣
+
+以下の画像は NetBSD/x68k 上 (pix68k ゲスト、68060、pmap
+修正カーネル、Mesa softpipe) で実際に描画された出力です。
+サンプルごとに1枚ずつ示します。
+
+**scene** — NetBSD/x68k での描画結果
+
+![scene — NetBSD/x68k 描画結果](screenshots/netbsd-egl/scene.png)
+
+**surface** — NetBSD/x68k での描画結果
+
+![surface — NetBSD/x68k 描画結果](screenshots/netbsd-egl/surface.png)
+
+**trim** — NetBSD/x68k での描画結果
+
+![trim — NetBSD/x68k 描画結果](screenshots/netbsd-egl/trim.png)
+
+**tess** — NetBSD/x68k での描画結果
+
+![tess — NetBSD/x68k 描画結果](screenshots/netbsd-egl/tess.png)
+
+**tesswind** — NetBSD/x68k での描画結果
+
+![tesswind — NetBSD/x68k 描画結果](screenshots/netbsd-egl/tesswind.png)
+
+**quadric** — NetBSD/x68k での描画結果
+
+![quadric — NetBSD/x68k 描画結果](screenshots/netbsd-egl/quadric.png)
+
+**bezmesh** — NetBSD/x68k での描画結果
+
+![bezmesh — NetBSD/x68k 描画結果](screenshots/netbsd-egl/bezmesh.png)
+
+**bezsurf** — NetBSD/x68k での描画結果
+
+![bezsurf — NetBSD/x68k 描画結果](screenshots/netbsd-egl/bezsurf.png)
+
+**movelight** — NetBSD/x68k での描画結果
+
+![movelight — NetBSD/x68k 描画結果](screenshots/netbsd-egl/movelight.png)
+
+**fog** — NetBSD/x68k での描画結果
+
+![fog — NetBSD/x68k 描画結果](screenshots/netbsd-egl/fog.png)
+
+**alpha3D** — NetBSD/x68k での描画結果
+
+![alpha3D — NetBSD/x68k 描画結果](screenshots/netbsd-egl/alpha3D.png)
+
+**stencil** — NetBSD/x68k での描画結果
+
+![stencil — NetBSD/x68k 描画結果](screenshots/netbsd-egl/stencil.png)
+
+**polys** — NetBSD/x68k での描画結果
+
+![polys — NetBSD/x68k 描画結果](screenshots/netbsd-egl/polys.png)
+
+**polyoff** — NetBSD/x68k での描画結果
+
+![polyoff — NetBSD/x68k 描画結果](screenshots/netbsd-egl/polyoff.png)
+
+**image** — NetBSD/x68k での描画結果
+
+![image — NetBSD/x68k 描画結果](screenshots/netbsd-egl/image.png)
+
+**varray** — NetBSD/x68k での描画結果
+
+![varray — NetBSD/x68k 描画結果](screenshots/netbsd-egl/varray.png)
+
+**aapoly** — NetBSD/x68k での描画結果
+
+![aapoly — NetBSD/x68k 描画結果](screenshots/netbsd-egl/aapoly.png)
+
+**pickdepth** — NetBSD/x68k での描画結果
+
+![pickdepth — NetBSD/x68k 描画結果](screenshots/netbsd-egl/pickdepth.png)
+
+**select** — NetBSD/x68k での描画結果
+
+![select — NetBSD/x68k 描画結果](screenshots/netbsd-egl/select.png)
+
+**teapots** — NetBSD/x68k での描画結果
+
+![teapots — NetBSD/x68k 描画結果](screenshots/netbsd-egl/teapots.png)
+
 ## 注意点
 
-* **これらのバイナリを 68060 CPU の pix68k で実行しないで
-  ください。** コンテキスト作成でそのマシンがリセットします
-  (上記参照)。その構成では pix68k はビルド専用で、実行対象は
-  ix68k か実機です。なおキューの第2段以降は、68030 CPU の
-  pix68k が実行対象になります（第三陣の実行環境の注記参照）。
+* **68060 に関する注意は、パッチを当てていないカーネルに
+  対するものです。** 純正の NetBSD 11.1 カーネルでは、68060
+  CPU の pix68k でコンテキスト作成を行うとカーネルが panic
+  します (上記の「リセット」。68040/060 用 pmap のアドレス
+  空間不足による panic で、エミュレータの欠陥ではあり
+  ません)。その構成では pix68k はビルド専用で、実行対象は
+  ix68k か 68030 CPU の pix68k です。第五陣は、この panic を
+  解消するローカルパッチを当てたカーネルで実行しました
+  (第五陣の節参照)。このパッチは NetBSD 11.1 には含まれて
+  いません。
 * **先に十分なスワップを用意してください。** RAM 12 MB 自体が
   問題なのではなく、Mesa のコンテキスト作成が約 60 MB の
   バッキングを要求します。スワップ合計約 288 MB が動作確認済み

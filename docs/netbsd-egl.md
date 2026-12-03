@@ -8,19 +8,32 @@ second batch — `alpha`, `checker`, `colormat`, `light`, `material`,
 `model`; third batch — `aargb`, `drawf`, `font`, `stroke`, `list`,
 `picksquare`, `bezcurve`, `clip`, `torus`, `double`, `robot`;
 fourth batch — `mipmap`, `texbind`, `texsub`, `wrap`,
-`texturesurf`, `texgen`
+`texturesurf`, `texgen`;
+fifth batch — `scene`, `surface`, `trim`, `tess`, `tesswind`,
+`quadric`, `bezmesh`, `bezsurf`, `movelight`, `fog`, `alpha3D`,
+`stencil`, `polys`, `polyoff`, `image`, `varray`, `aapoly`,
+`pickdepth`, `select`, `teapots`
 (unmodified sources, built against the [EGL shim](egl-shim.md))
 
 ## Conclusion
 
-**All 28 samples pass on NetBSD/x68k.** Rendered offscreen
+**All 48 samples pass on NetBSD/x68k.** Rendered offscreen
 through EGL's surfaceless platform and Mesa's software rasteriser
-(softpipe) on 68030 guests (ix68k, and pix68k from the fourth
-batch on), the output matches the Ubuntu reference images both
-visually and statistically. `cube`, `alpha`, `checker`, `aargb`,
-`drawf`, `font`, `picksquare`, `torus`, `mipmap`, `texbind`,
-`texsub` and `wrap` are pixel-identical. **28 of the 56 samples
-have now been rendered on NetBSD/x68k.**
+(softpipe) — on 68030 guests (ix68k, then pix68k) for the first
+four batches, and on pix68k's 68060 CPU under a locally patched
+kernel for the fifth — the output matches the Ubuntu reference
+images both visually and statistically. `cube`, `alpha`,
+`checker`, `aargb`, `drawf`, `font`, `picksquare`, `torus`,
+`mipmap`, `texbind`, `texsub`, `wrap`, `polys`, `image` and
+`pickdepth` are pixel-identical, and `aapoly` differs by a
+single pixel. **48 of the 56 samples have now been rendered on
+NetBSD/x68k.** That completes every sample in class A of the
+shim classification (all samples that produce a meaningful first
+frame). What remains is the five class-C samples, which cannot
+be rendered faithfully under the shim (colour-index or
+accumulation-buffer requests) and are kept as lowest-priority
+record slots, and the three class-B samples, whose first frames
+are blank by design.
 
 ## How this route was found
 
@@ -40,8 +53,11 @@ available from pkgsrc. That path is blocked one level lower:
   current → draw → read back) located the one hazard on the way:
   * On **pix68k** (68060) the machine **resets inside
     `eglCreateContext`**, in every driver configuration tried. The
-    reset does not reproduce on ix68k, so it is treated as an
-    emulator-side issue, not a Mesa/NetBSD one.
+    reset does not reproduce on ix68k. It was first taken for an
+    emulator-side issue, but a later investigation (see the fifth
+    batch) showed it is a NetBSD kernel panic — out of address
+    space in the 68040/060 pmap — which a locally patched kernel
+    fixes.
   * On **ix68k** (68030) the full path completes — provided the guest
     has enough swap. With only 32 MB of swap the process was killed
     (SIGKILL) in `eglCreateContext` (measured swap demand ≈ 60 MB);
@@ -396,14 +412,210 @@ The images below are the actual output rendered on NetBSD/x68k
 
 ![texgen — NetBSD/x68k render](screenshots/netbsd-egl/texgen.png)
 
+## Results — fifth batch
+
+The fifth batch is Tier 3 of the priority queue: the lighting,
+NURBS and tessellation samples, plus `teapots`, which became
+renderable once the teapot implementation was ported into the
+shim. This batch also changes the run host again. The pix68k
+68060 "reset" described above was traced to a **NetBSD kernel
+panic**: on the 68040/060 pmap path, user level-2 descriptor
+blocks are effectively capped at seven 32 MB regions and never
+freed, and Mesa's address-space sweep during context creation
+touches an eighth region and panics (`panic: enter: out of
+address space`). A locally patched kernel — the cap raised to
+31 regions, backed by a new physically contiguous segment-table
+allocation, plus a graceful ENOMEM return instead of a panic
+when the cap is still reached — removes it. The patch is local
+and is not part of NetBSD 11.1. With it, this batch ran
+**entirely inside a pix68k guest with its 68060 CPU** (75 MHz,
+140 MB RAM, headless with `--no-wait`): builds took 10–14 s per
+sample, runs 3–27 s, and the whole driver — build, run,
+carrier write-back and read-back verification of all twenty
+samples — took **853 s of guest time**. Swap usage stayed at
+zero (the 140 MB of RAM leaves no pressure), and no panic
+occurred. The carrier write-back problem found during the
+earlier speed measurements (a guest-side driver writing past
+the carrier's capacity, with the error silently discarded) was
+fixed beforehand and the established layout was used.
+
+**All twenty samples pass**: every build and every run exited
+with rc = 0. Three are pixel-identical (`polys`, `image`,
+`pickdepth`) and `aapoly` differs by exactly one pixel; the
+rest differ by 0.01–2.38%, the bulk of it the familiar shading
+gradation from the m68k softpipe floating-point precision, as
+in `smooth` and `colormat`.
+
+| Sample | Binary (bytes) | Run time | Output | Non-bg pixels (measured / reference) | Colours (measured / reference) | Differing pixels | Verdict |
+|---|---|---|---|---|---|---|---|
+| scene | 46,840 | 27 s | 500×500 | 27.64% / 27.64% (69,111 px, count identical) | 205 / 205 | 1.29% | Pass |
+| surface | 47,828 | 15 s | 500×500 | 31.95% / 31.95% (79,870 px, count identical) | 229 / 229 | 1.09% | Pass |
+| trim | 47,896 | 14 s | 500×500 | 26.03% / 26.04% (65,080 / 65,088 px) | 244 / 243 | 0.86% | Pass |
+| tess | 48,864 | 10 s | 500×500 | 10.50% / 10.50% (26,245 / 26,250 px) | 8,752 / 8,752 | 0.55% | Pass |
+| tesswind | 50,104 | 10 s | 500×500 | 19.85% / 19.85% (49,630 / 49,625 px) | 2 / 2 | 0.01% | Pass |
+| quadric | 48,064 | 11 s | 500×500 | 12.04% / 12.05% (30,095 / 30,117 px) | 195 / 195 | 1.04% | Pass |
+| bezmesh | 47,212 | 11 s | 500×500 | 16.94% / 16.94% (42,348 / 42,349 px) | 237 / 237 | 0.75% | Pass |
+| bezsurf | 47,188 | 10 s | 500×500 | 1.48% / 1.47% (3,702 / 3,680 px) | 2 / 2 | 0.57% | Pass |
+| movelight | 46,988 | 11 s | 500×500 | 21.56% / 21.56% (53,906 px, count identical) | 197 / 197 | 1.11% | Pass |
+| fog | 47,296 | 14 s | 500×500 | 9.79% / 9.79% (24,480 px, count identical) | 2,124 / 2,128 | 0.62% | Pass |
+| alpha3D | 47,252 | 10 s | 500×500 | 9.62% / 9.62% (24,049 / 24,050 px) | 1,128 / 1,130 | 0.32% | Pass |
+| stencil | 47,936 | 10 s | 400×400 | 18.35% / 18.35% (29,363 px, count identical) | 4,930 / 4,919 | 1.98% | Pass |
+| polys | 46,940 | 5 s | 350×150 | 33.09% / 33.09% (17,370 px, count identical) | 2 / 2 | 0.00% | Pass — pixel-identical |
+| polyoff | 48,368 | 7 s | 300×300 | 18.92% / 18.92% (17,032 px, count identical) | 204 / 204 | 1.76% | Pass |
+| image | 47,100 | 5 s | 250×250 | 3.28% / 3.28% (2,048 px, count identical) | 2 / 2 | 0.00% | Pass — pixel-identical |
+| varray | 47,536 | 7 s | 350×350 | 36.73% / 36.73% (45,000 px, count identical) | 20,742 / 20,733 | 2.37% | Pass |
+| aapoly | 47,500 | 3 s | 200×200 | 9.19% / 9.19% (3,675 / 3,676 px) | 3,672 / 3,673 | 0.00% (1 px) | Pass |
+| pickdepth | 48,608 | 5 s | 200×200 | 62.50% / 62.50% (25,000 px, count identical) | 4 / 4 | 0.00% | Pass — pixel-identical |
+| select | 49,004 | 4 s | 200×200 | 2.55% / 2.54% (1,019 / 1,017 px) | 5 / 5 | 0.80% | Pass |
+| teapots | 49,476 | 26 s | 500×600 | 20.58% / 20.56% (61,728 / 61,678 px) | 17,482 / 17,454 | 2.38% | Pass |
+
+Per-sample notes:
+
+* **scene** — a torus above a cone frustum with a sphere
+  behind; counts and colour count identical, the difference is
+  shading gradation.
+* **surface** — a NURBS surface with a highlight; counts
+  identical, gradation-level difference.
+* **trim** — a trimmed NURBS surface; 8 fewer non-background
+  pixels and one more colour than the reference.
+* **tess** — a holed rectangle and a rainbow star from the
+  GLU tessellator; 5 fewer non-background pixels, colour count
+  identical.
+* **tesswind** — winding-rule tessellation; at 0.01% the
+  smallest non-zero difference of the batch.
+* **quadric** — GLU quadric objects; the bounding box is 1 px
+  larger in both dimensions — rasterisation edge rounding.
+* **bezmesh** — a Bézier mesh; one fewer non-background pixel.
+* **bezsurf** — a Bézier surface; the bounding box is 1 px
+  wider, otherwise gradation-level.
+* **movelight** — a lit cube under a moving light (first-frame
+  pose); counts identical.
+* **fog** — five red spheres sinking into fog; the colour
+  count is 4 lower, the composition identical.
+* **alpha3D** — 3D alpha blending; one fewer non-background
+  pixel and two fewer colours.
+* **stencil** — a blue sphere and a yellow torus seen through
+  a diamond-shaped stencil mask; 11 more colours, difference
+  1.98%.
+* **polys** — stencil-masked polygons; **zero differing
+  pixels**.
+* **polyoff** — polygon offset; counts identical, the 1.76%
+  difference is gradation.
+* **image** — a pixel-drawn image; **zero differing pixels**.
+* **varray** — vertex-array rendering; 9 more colours and,
+  at 2.37%, close to the largest difference of the batch —
+  shading gradation, with counts and composition identical.
+* **aapoly** — anti-aliased polygons; **exactly one differing
+  pixel** in the whole image.
+* **pickdepth** — picking with depth readout (first-frame
+  image); **zero differing pixels**.
+* **select** — selection-mode rendering (first-frame image);
+  2 more non-background pixels.
+* **teapots** — 24 teapots in a 4×6 grid, each in a different
+  material: the sample that most directly exercises the
+  teapot implementation ported into the shim, now rendered on
+  NetBSD/x68k as well. At 2.38% it has the largest difference
+  of the batch — shading gradation across the many lit
+  surfaces, with 50 more non-background pixels and 28 more
+  colours; the composition matches the reference.
+
+### Renders — fifth batch
+
+The images below are the actual output rendered on NetBSD/x68k
+(pix68k guest, 68060, pmap-patched kernel, Mesa softpipe), one
+per sample.
+
+**scene** — rendered on NetBSD/x68k
+
+![scene — NetBSD/x68k render](screenshots/netbsd-egl/scene.png)
+
+**surface** — rendered on NetBSD/x68k
+
+![surface — NetBSD/x68k render](screenshots/netbsd-egl/surface.png)
+
+**trim** — rendered on NetBSD/x68k
+
+![trim — NetBSD/x68k render](screenshots/netbsd-egl/trim.png)
+
+**tess** — rendered on NetBSD/x68k
+
+![tess — NetBSD/x68k render](screenshots/netbsd-egl/tess.png)
+
+**tesswind** — rendered on NetBSD/x68k
+
+![tesswind — NetBSD/x68k render](screenshots/netbsd-egl/tesswind.png)
+
+**quadric** — rendered on NetBSD/x68k
+
+![quadric — NetBSD/x68k render](screenshots/netbsd-egl/quadric.png)
+
+**bezmesh** — rendered on NetBSD/x68k
+
+![bezmesh — NetBSD/x68k render](screenshots/netbsd-egl/bezmesh.png)
+
+**bezsurf** — rendered on NetBSD/x68k
+
+![bezsurf — NetBSD/x68k render](screenshots/netbsd-egl/bezsurf.png)
+
+**movelight** — rendered on NetBSD/x68k
+
+![movelight — NetBSD/x68k render](screenshots/netbsd-egl/movelight.png)
+
+**fog** — rendered on NetBSD/x68k
+
+![fog — NetBSD/x68k render](screenshots/netbsd-egl/fog.png)
+
+**alpha3D** — rendered on NetBSD/x68k
+
+![alpha3D — NetBSD/x68k render](screenshots/netbsd-egl/alpha3D.png)
+
+**stencil** — rendered on NetBSD/x68k
+
+![stencil — NetBSD/x68k render](screenshots/netbsd-egl/stencil.png)
+
+**polys** — rendered on NetBSD/x68k
+
+![polys — NetBSD/x68k render](screenshots/netbsd-egl/polys.png)
+
+**polyoff** — rendered on NetBSD/x68k
+
+![polyoff — NetBSD/x68k render](screenshots/netbsd-egl/polyoff.png)
+
+**image** — rendered on NetBSD/x68k
+
+![image — NetBSD/x68k render](screenshots/netbsd-egl/image.png)
+
+**varray** — rendered on NetBSD/x68k
+
+![varray — NetBSD/x68k render](screenshots/netbsd-egl/varray.png)
+
+**aapoly** — rendered on NetBSD/x68k
+
+![aapoly — NetBSD/x68k render](screenshots/netbsd-egl/aapoly.png)
+
+**pickdepth** — rendered on NetBSD/x68k
+
+![pickdepth — NetBSD/x68k render](screenshots/netbsd-egl/pickdepth.png)
+
+**select** — rendered on NetBSD/x68k
+
+![select — NetBSD/x68k render](screenshots/netbsd-egl/select.png)
+
+**teapots** — rendered on NetBSD/x68k
+
+![teapots — NetBSD/x68k render](screenshots/netbsd-egl/teapots.png)
+
 ## Notes and cautions
 
-* **Do not run these binaries on pix68k with its 68060 CPU.**
-  Context creation resets that machine (see above); in that
-  configuration pix68k is used as a build host only. ix68k or real
-  hardware is the run target — and, from Tier 2 of the queue
-  onward, pix68k with its 68030 CPU (see the third batch's
-  run-host note).
+* **The 68060 caution applies to the stock kernel.** On the
+  unpatched NetBSD 11.1 kernel, context creation on pix68k
+  with its 68060 CPU panics the kernel (the "reset" above —
+  an out-of-address-space panic in the 68040/060 pmap, not an
+  emulator defect); in that configuration pix68k is a build
+  host only and the run target is ix68k or pix68k with its
+  68030 CPU. The fifth batch ran on a locally patched kernel
+  that removes the panic (see the fifth batch section); the
+  patch is not part of NetBSD 11.1.
 * **Prepare generous swap first.** 12 MB of RAM is not the problem by
   itself — Mesa's context creation wants roughly 60 MB of backing.
   ≈ 288 MB of total swap is the verified-working configuration.
