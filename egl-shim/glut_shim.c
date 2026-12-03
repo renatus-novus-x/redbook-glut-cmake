@@ -231,6 +231,12 @@ static int rb_write_ppm(void)
         return 0;
     }
     glFinish();
+    /* Drain any error the sample itself left pending (e.g. glAccum()
+     * without an accumulation buffer raises GL_INVALID_OPERATION on
+     * every call in the accanti / accpersp samples). Such errors are
+     * the sample's business, not a readback failure. */
+    while (glGetError() != GL_NO_ERROR)
+        ;
     glReadBuffer(GL_FRONT);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
     glReadPixels(0, 0, rb_win_width, rb_win_height,
