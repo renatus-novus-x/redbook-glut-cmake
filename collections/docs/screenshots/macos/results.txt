@@ -1,0 +1,26 @@
+SGI Advanced collections - macOS status (Intel Mac mini, macOS 14.8.7)
+Date: 2026-12-03 (JST)
+Build: Apple clang (Command Line Tools), cmake /usr/local/bin/cmake, Apple GLUT framework. Project: collections/ configured standalone into ~/adv-build.
+
+Build result: 92/92 targets built successfully.
+Two trial-level workarounds were needed (neither is in the repository yet):
+  1. The samples include <GL/glut.h>; macOS only provides <GLUT/glut.h>.
+     A local include shim (~/adv-glshim/GL/{glut,gl,glu}.h forwarding to
+     the framework headers) was passed via -DCMAKE_C_FLAGS=-I...
+     (The Red Book project solves the same problem with its patch 0001;
+     the collections have no Apple include patch yet.)
+  2. Modern Apple clang treats K&R-era implicit int / implicit function
+     declarations as errors, so the build used
+     -Wno-error=implicit-int -Wno-error=implicit-function-declaration.
+Configure applied the collection patches including
+advanced99/patches/0002-add-missing-glutinit.patch.
+
+Screenshots: 0/92 - NOT captured, blocked by macOS TCC screen-recording
+permission (same wall as the Red Book macOS attempt).
+Trial (2026-12-03): a LaunchAgent in the GUI session launched
+adv_shadowvol; the window existed (window id 1891 was found), but
+/usr/sbin/screencapture failed with "could not create image from
+window" (rc=1) and produced no file. Capturing stays pending until
+screen-recording permission is granted once on the Mac itself.
+The trial LaunchAgent was removed after the attempt; the trial script
+and log remain on the Mac in ~/adv-shots/.
