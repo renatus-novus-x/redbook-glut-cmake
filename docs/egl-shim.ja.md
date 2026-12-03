@@ -103,6 +103,25 @@ GLUT 実装でもそこで窓を開けません。一方 EGL はそのプラッ�
     コールバックと同様に登録して保持するだけ（イベントループが
     無いので発火しません）、カーソル系は何もせず、メニュー系は
     従来からあるメニュースタブと同じ扱いです。
+  * EXT 名の GL エントリポイントは、libGL がコア名しか公開して
+    いない場合に別名としてシムが提供します。NetBSD 11.1 base の
+    libGL（Mesa 21.3.7）には、SGI Advanced サンプルが使う EXT 名
+    が6つありません — `glPolygonOffsetEXT`（`haloed` で最初に
+    実地で当たったもの）、`glCopyTexImage2DEXT`、
+    `glCopyTexSubImage2DEXT`、`glTexSubImage2DEXT`、
+    `glHistogramEXT`、`glGetHistogramEXT`（有無はその libGL の
+    シンボル表で確認済み）— ので、シムはそれぞれを、引数の
+    並びが同一のコア側エントリポイントへの転送として定義
+    します。その libGL が公開している EXT 名
+    （`glBindTextureEXT`、`glTexImage3DEXT`、
+    `glBlendEquationEXT` など）は再定義しません。ヒストグラム
+    の組は `eglGetProcAddress()` で遅延解決します。コア側の
+    イメージング系エントリポイントは、ルートプロジェクトが
+    リンクする GLVND の libOpenGL には無く、シムから直接参照
+    すると、そちらのシム利用者全本のリンクが壊れるためです
+    （唯一の利用者である `occlude` は、拡張が無ければ
+    `GL_EXT_histogram` を先に確認して呼び出し前に終了
+    します）。
   * ピクセルの読み出しでは、まずサンプル自身が残した GL エラーを
     排出します（アキュムレーション系サンプルは `glAccum()` の
     呼び出しごとに `GL_INVALID_OPERATION` を残します）。古い

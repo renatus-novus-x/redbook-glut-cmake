@@ -99,6 +99,24 @@ can be checked on a machine that has no usable window system.
     the input callbacks (never fired — there is no event loop), the
     cursor entry points are no-ops, and the menu family is stubbed
     like the menu calls the shim already had.
+  * EXT-named GL entry points are supplied as aliases where a
+    libGL build exports only the core name. The NetBSD 11.1 base
+    libGL (Mesa 21.3.7) lacks six EXT names the SGI Advanced
+    samples use — `glPolygonOffsetEXT` (first hit in the field by
+    `haloed`), `glCopyTexImage2DEXT`, `glCopyTexSubImage2DEXT`,
+    `glTexSubImage2DEXT`, `glHistogramEXT` and `glGetHistogramEXT`
+    (presence and absence verified against that libGL's symbol
+    table) — so the shim defines each as a forward to the core
+    entry point of the same signature. EXT names that build does
+    export (`glBindTextureEXT`, `glTexImage3DEXT`,
+    `glBlendEquationEXT`, …) are not redefined. The histogram pair
+    is resolved lazily through `eglGetProcAddress()`: the core
+    imaging-subset entry points are missing from the GLVND
+    libOpenGL the root project links against, and a direct
+    reference from the shim would break the link of every shim
+    user there. (The one user, `occlude`, checks for
+    `GL_EXT_histogram` first and exits before calling them when
+    the extension is absent.)
   * The pixel readback first drains any GL error the sample itself
     left pending (the accumulation samples raise `GL_INVALID_OPERATION`
     from every `glAccum()` call); a stale error must not fail the

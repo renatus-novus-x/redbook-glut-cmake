@@ -26,8 +26,8 @@ stereoview	Geometry and Transformations	shows how to do stereo viewing right	-		
 clipwide	Geometry and Transformations	shows how to avoid clipping wide lines and points	-			no source in GLUT 3.7 distribution		
 distort	Geometry and Transformations	shows how to correct projection distortion using texture	-			no source in GLUT 3.7 distribution		
 locate	Geometry and Transformations	shows how to pick objects and highlight them	advanced97/highlight.c		mouse drag, keyboard	ok	probable entity: highlight.c (picking + highlighting; name differs in the distribution); links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
-occull	Occlusion Culling	shows how to compute an occlusion map and test against it	advanced/occlude.c	extensions: GL_EXT_blend_logic_op GL_EXT_histogram	popup menu, timer callback	ok	entity is occlude.c (occlusion culling via the EXT histogram extension)	ok
-mipmap_lines	Texture Mapping	shows different mipmap generation filters	advanced/mipmap_lines.c	extensions: GL_EXT_texture_object	mouse drag, keyboard	ok	links helper(s): izoom, texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
+occull	Occlusion Culling	shows how to compute an occlusion map and test against it	advanced/occlude.c	extensions: GL_EXT_blend_logic_op GL_EXT_histogram	popup menu, timer callback	ok	entity is occlude.c (occlusion culling via the EXT histogram extension); entity occlude.c uses glCopyTexImage2DEXT, glHistogramEXT and glGetHistogramEXT, which NetBSD base libGL lacks; the EGL shim supplies all three as aliases of the core entry points	ok
+mipmap_lines	Texture Mapping	shows different mipmap generation filters	advanced/mipmap_lines.c	extensions: GL_EXT_texture_object	mouse drag, keyboard	ok	links helper(s): izoom, texture; texture helpers read SGI image data at run time (glut-data, see sources.lock); NetBSD base libGL lacks glCopyTexImage2DEXT; the EGL shim supplies it as an alias of glCopyTexImage2D	ok
 genmipmap	Texture Mapping	shows how to use the OpenGL pipeline to generate mipmaps	advanced/genmipmap.c	accumulation buffer	keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
 textile	Texture Mapping	shows how to tile textures	advanced/textile.c; advanced97/textile.c		popup menu, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
 texpage	Texture Mapping	shows how to page textures	advanced97/texpage.c		keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
@@ -49,7 +49,7 @@ makedetail	Texture Mapping	shows how to create a detail texture	-			no source in
 detail	Texture Mapping	shows how to use a detail texture	-			no source in GLUT 3.7 distribution		
 aniso	Texture Mapping	shows how to create and use anisotropic textures	-			no source in GLUT 3.7 distribution		
 cutaway	Texture Mapping	shows how to create a gradual cutaway	-			no source in GLUT 3.7 distribution		
-haloed	Line Rendering Techniques	shows how to draw haloed lines using the depth buffer	advanced/haloed.c	stencil buffer; extensions: GL_EXT_polygon_offset	popup menu, keyboard	ok		ok
+haloed	Line Rendering Techniques	shows how to draw haloed lines using the depth buffer	advanced/haloed.c	stencil buffer; extensions: GL_EXT_polygon_offset	popup menu, keyboard	ok	NetBSD base libGL lacks glPolygonOffsetEXT and glCopyTexImage2DEXT; the EGL shim supplies both as aliases of the core entry points	ok
 silhouette	Line Rendering Techniques	shows how to draw the silhouette edge of an object with the stencil buffer	advanced/silhouette.c	stencil buffer	popup menu, keyboard	ok		ok
 solid_to_line	Line Rendering Techniques	shows how to draw solid objects as lines	-			no source in GLUT 3.7 distribution		
 overlap	Line Rendering Techniques	shows how to draw wide, smoothed line loops with rounded edges	-			no source in GLUT 3.7 distribution		
@@ -73,7 +73,7 @@ genspheremap	Scene Realism	shows how to generate sphere maps	advanced97/genspher
 mirror	Scene Realism	shows how to do planar mirror reflections	-			no source in GLUT 3.7 distribution	no mirror.c in the distribution; advanced97/multimirror.c is a different, multi-mirror demo	
 projshadow	Scene Realism	shows how to render projection shadows	advanced/projshadow.c	stencil buffer	popup menu, keyboard	ok		ok
 shadowvol	Scene Realism	shows how to render shadows with shadow volumes	advanced/shadowvol.c	stencil buffer	popup menu, keyboard	ok		ok
-shadowmap	Scene Realism	shows how to render shadows with shadow maps	advanced/shadowmap.c	extensions: GL_EXT_copy_texture GL_EXT_subtexture GL_SGIX_depth_texture GL_SGIX_shadow GL_SGIX_shadow_ambient	popup menu, mouse drag, keyboard	ok		ok
+shadowmap	Scene Realism	shows how to render shadows with shadow maps	advanced/shadowmap.c	extensions: GL_EXT_copy_texture GL_EXT_subtexture GL_SGIX_depth_texture GL_SGIX_shadow GL_SGIX_shadow_ambient	popup menu, mouse drag, keyboard	ok	NetBSD base libGL lacks glCopyTexImage2DEXT; the EGL shim supplies it as an alias of glCopyTexImage2D	ok
 softshadow	Scene Realism	shows how to do soft shadows with the accumulation buffer by jittering light sources	advanced/softshadow.c	accumulation buffer; stencil buffer	popup menu, keyboard	ok		ok
 softshadow2	Scene Realism	shows how to do soft shadows by creating lighting textures with the accumulation buffer	advanced97/softshadow2.c	accumulation buffer	popup menu, keyboard	ok		ok
 screendoor	Transparency	shows how to do screen-door transparency	advanced97/screendoor.c		keyboard	ok		ok
@@ -107,7 +107,7 @@ water	Natural Phenomena	shows an example water rendering technique	advanced97/wa
 bubble	Natural Phenomena	shows an example of how to render a bubble	advanced97/bubble.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
 underwater	Natural Phenomena	shows an example of rendering an underwater scene	advanced97/underwater.c		mouse drag, keyboard	ok	links helper(s): texture; texture helpers read SGI image data at run time (glut-data, see sources.lock)	ok
 lightpoint	Natural Phenomena	shows how to render point light sources	-			no source in GLUT 3.7 distribution		
-particle	Natural Phenomena	shows how to create particle systems	advanced/pointburst.c	extensions: GL_EXT_point_parameters	popup menu, mouse drag, keyboard	ok	entity is pointburst.c (particle effects with EXT point parameters)	ok
+particle	Natural Phenomena	shows how to create particle systems	advanced/pointburst.c	extensions: GL_EXT_point_parameters	popup menu, mouse drag, keyboard	ok	entity is pointburst.c (particle effects with EXT point parameters); entity pointburst.c uses glCopyTexImage2DEXT, which NetBSD base libGL lacks; the EGL shim supplies it as an alias of glCopyTexImage2D	ok
 snow	Natural Phenomena	shows an example of rendering falling snow	-			no source in GLUT 3.7 distribution		
 rain	Natural Phenomena	shows an example of rendering falling rain	-			no source in GLUT 3.7 distribution		
 complexity	Application Tuning	shows how to visualize depth complexity for a scene	advanced97/complexity.c	stencil buffer	popup menu, mouse drag, keyboard	ok		ok
