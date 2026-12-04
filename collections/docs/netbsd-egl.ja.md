@@ -12,10 +12,11 @@
 `adv_mipmap_lines`、`adv_motionblur`、`adv_multilight`、
 `adv_occlude`、`adv_pointburst`、`adv_projshadow`、
 `adv_projtex`、および `adv_haloed` の回収、
-第3段（前半＋追加分 B1） — `adv_rasonly`、
+第3段 — `adv_rasonly`、
 `adv_redblue_stereo`、`adv_sgiflag`、`adv_shadowfun`、
 `adv_shadowmap`、`adv_silhouette`、`adv_softshadow`、
-`adv_tess`、`adv_textext`、`adv_textile`、`adv_textrim`
+`adv_tess`、`adv_textext`、`adv_textile`、`adv_textrim`、
+`adv_texwinalign`、`adv_tvertex`、`adv_vox`
 （無改造のソースを [EGL シム](../../docs/egl-shim.ja.md) に対してビルド）
 
 ## 結論
@@ -38,12 +39,10 @@ EGL の surfaceless プラットフォームと Mesa のソフトウェア
 記録のみの1本は `adv_occlude` で、拡張不足で終了する点が
 ホストと一致しています（下記）。
 
-**第3段は14本中11本が完了し、全て合格しました**
-（前半7本＋追加分 B1 の4本）。ここまでの全段を通じて、
-**シムでビルド可能な advanced 89本のうち36本に NetBSD
-の記録が付きました（合格35本＋記録のみ1本）**。第3段の
-残り3本（`adv_texwinalign`、`adv_tvertex`、`adv_vox`）は
-未実施です。
+**第3段は完結し、14本全てが合格しました。**
+ここまでの全段を通じて、**シムでビルド可能な
+advanced 89本のうち39本に NetBSD の記録が付きました
+（合格38本＋記録のみ1本）**。
 
 合格したサンプルのうち `adv_accumaa`、`adv_convolve`、
 `adv_field`（第1段）と `adv_softshadow`（第3段）の4本は
@@ -384,16 +383,16 @@ EXT_histogram or EXT_blend_logic_op (or both)."）を
 
 ![adv_haloed — NetBSD/x68k render](screenshots/netbsd-egl/adv_haloed.png)
 
-## 結果 — 第3段（前半＋追加分 B1）
+## 結果 — 第3段
 
-第3段の対象は14本で、本節はそのうち完了した11本
+第3段の対象は14本で、4つのランに分けて実施しました
 （前半7本：`adv_rasonly`、`adv_redblue_stereo`、
 `adv_sgiflag`、`adv_shadowfun`、`adv_shadowmap`、
 `adv_silhouette`、`adv_softshadow`、追加分 B1 の4本：
-`adv_tess`、`adv_textext`、`adv_textile`、`adv_textrim`）
-の記録です。**11本全て合格**しました。残り3本
-（`adv_texwinalign`、`adv_tvertex`、`adv_vox`）は
-未実施です。ゲスト・方法・照合は前段と同じです。
+`adv_tess`、`adv_textext`、`adv_textile`、`adv_textrim`、
+続いて `adv_texwinalign` と `adv_tvertex`、最後に
+`adv_vox`）。**14本全て合格**しました。
+ゲスト・方法・照合は前段と同じです。
 
 | サンプル | ビルド rc | 実行 rc | サイズ | 背景以外 | 色数 | 判定 |
 |---|---|---|---|---|---|---|
@@ -408,6 +407,9 @@ EXT_histogram or EXT_blend_logic_op (or both)."）を
 | adv_textext | 0 | 0 | 512×512 | 4,017 (1.53%) | 256 | 合格 |
 | adv_textile | 0 | 0 | 300×300 | 27,420 (30.47%) | 26,557 | 合格 |
 | adv_textrim | 0 | 0 | 300×300 | 26,896 (29.88%) | 6,579 | 合格 |
+| adv_texwinalign | 0 | 0 | 300×300 | 31,002 (34.45%) | 3 | 合格 |
+| adv_tvertex | 0 | 0 | 300×300 | 29,171 (32.41%) | 90 | 合格 |
+| adv_vox | 0 | 53 | 300×300 | 22,461 (24.96%) | 94 | 合格 |
 
 各サンプルの注記（初回フレーム対応の所見、目視）:
 
@@ -443,8 +445,22 @@ EXT_histogram or EXT_blend_logic_op (or both)."）を
   色数は基準と近接。
 * **adv_textrim** — tree.rgb の木のテクスチャ。色数
   6,579 で Ubuntu 基準（6,591）と近接。
+* **adv_texwinalign** — 期待像どおり。画面全体で
+  色数は3色のみ。
+* **adv_tvertex** — 期待像どおり。
+* **adv_vox** — ボリュームレンダリングした頭部の
+  横顔。スライスの縞模様まで基準と一致しています。
+  統計・目視とも Ubuntu 基準とほぼ一致（背景以外
+  22,461 対 22,424、色数 94 対 96）。ただし終了
+  コードは53でした。原因はサンプル側の `void main()`
+  宣言にあります。シムの glutMainLoop は1フレーム
+  描画後に復帰する設計のため、戻り値を持たない
+  main から落ちた時点で終了ステータスが不定値に
+  なります。本物の GLUT では glutMainLoop が復帰
+  しないため表面化しません。描画結果への影響は
+  ありません。
 
-### 描画結果 — 第3段（前半＋追加分 B1）
+### 描画結果 — 第3段
 
 以下の画像は NetBSD/x68k 上での実際の描画出力です
 （前段と同じ環境）。サンプルごとに1枚ずつ示します。
@@ -492,3 +508,15 @@ EXT_histogram or EXT_blend_logic_op (or both)."）を
 **adv_textrim** — NetBSD/x68k での描画
 
 ![adv_textrim — NetBSD/x68k render](screenshots/netbsd-egl/adv_textrim.png)
+
+**adv_texwinalign** — NetBSD/x68k での描画
+
+![adv_texwinalign — NetBSD/x68k render](screenshots/netbsd-egl/adv_texwinalign.png)
+
+**adv_tvertex** — NetBSD/x68k での描画
+
+![adv_tvertex — NetBSD/x68k render](screenshots/netbsd-egl/adv_tvertex.png)
+
+**adv_vox** — NetBSD/x68k での描画
+
+![adv_vox — NetBSD/x68k render](screenshots/netbsd-egl/adv_vox.png)

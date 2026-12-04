@@ -12,10 +12,11 @@ batch 2 — `adv_comp`, `adv_decal`, `adv_dissolve`,
 `adv_mipmap_lines`, `adv_motionblur`, `adv_multilight`,
 `adv_occlude`, `adv_pointburst`, `adv_projshadow`,
 `adv_projtex`, plus the recovery of `adv_haloed`;
-batch 3 (first half + addendum B1) — `adv_rasonly`,
+batch 3 — `adv_rasonly`,
 `adv_redblue_stereo`, `adv_sgiflag`, `adv_shadowfun`,
 `adv_shadowmap`, `adv_silhouette`, `adv_softshadow`,
-`adv_tess`, `adv_textext`, `adv_textile`, `adv_textrim`
+`adv_tess`, `adv_textext`, `adv_textile`, `adv_textrim`,
+`adv_texwinalign`, `adv_tvertex`, `adv_vox`
 (unmodified sources, built against the [EGL shim](../../docs/egl-shim.md))
 
 ## Conclusion
@@ -39,13 +40,10 @@ and 1 record-only** — `adv_occlude`, which exits over a
 missing extension exactly as it does on the hosts (see
 below).
 
-**Batch 3 is 11 of its 14 samples complete, all passing**
-(the first half of 7 plus the 4 of addendum B1). Across
-all batches so far, **36 of the 89 advanced samples that
-build against the shim now have a NetBSD record: 35 passes
-and 1 record-only**. The remaining 3 samples of batch 3
-(`adv_texwinalign`, `adv_tvertex`, `adv_vox`) have not been
-run yet.
+**Batch 3 is now complete: all 14 of its samples pass.**
+Across all batches so far, **39 of the 89 advanced samples
+that build against the shim now have a NetBSD record:
+38 passes and 1 record-only**.
 
 Four of the passing samples — `adv_accumaa`, `adv_convolve`
 and `adv_field` in batch 1, and `adv_softshadow` in batch 3 —
@@ -403,17 +401,16 @@ NetBSD/x68k (same environment as batch 1), one per sample.
 
 ![adv_haloed — NetBSD/x68k render](screenshots/netbsd-egl/adv_haloed.png)
 
-## Results — batch 3 (first half + addendum B1)
+## Results — batch 3
 
-Batch 3 covers 14 samples; this section records the 11
-that are complete — the first half of 7 (`adv_rasonly`,
-`adv_redblue_stereo`, `adv_sgiflag`, `adv_shadowfun`,
-`adv_shadowmap`, `adv_silhouette`, `adv_softshadow`) plus
-the 4 of addendum B1 (`adv_tess`, `adv_textext`,
-`adv_textile`, `adv_textrim`). **All 11 pass.** The
-remaining 3 — `adv_texwinalign`, `adv_tvertex`, `adv_vox`
-— have not been run yet. The guest, method and comparison
-are the same as the earlier batches.
+Batch 3 covers 14 samples, run in four groups: the first
+half of 7 (`adv_rasonly`, `adv_redblue_stereo`,
+`adv_sgiflag`, `adv_shadowfun`, `adv_shadowmap`,
+`adv_silhouette`, `adv_softshadow`), the 4 of addendum B1
+(`adv_tess`, `adv_textext`, `adv_textile`, `adv_textrim`),
+then `adv_texwinalign` and `adv_tvertex`, and finally
+`adv_vox`. **All 14 pass.** The guest, method and
+comparison are the same as the earlier batches.
 
 | Sample | Build rc | Run rc | Output | Non-bg pixels | Colours | Verdict |
 |---|---|---|---|---|---|---|
@@ -428,6 +425,9 @@ are the same as the earlier batches.
 | adv_textext | 0 | 0 | 512×512 | 4,017 (1.53%) | 256 | Pass |
 | adv_textile | 0 | 0 | 300×300 | 27,420 (30.47%) | 26,557 | Pass |
 | adv_textrim | 0 | 0 | 300×300 | 26,896 (29.88%) | 6,579 | Pass |
+| adv_texwinalign | 0 | 0 | 300×300 | 31,002 (34.45%) | 3 | Pass |
+| adv_tvertex | 0 | 0 | 300×300 | 29,171 (32.41%) | 90 | Pass |
+| adv_vox | 0 | 53 | 300×300 | 22,461 (24.96%) | 94 | Pass |
 
 Per-sample notes (first-frame correspondence, by eye):
 
@@ -466,8 +466,23 @@ Per-sample notes (first-frame correspondence, by eye):
 * **adv_textrim** — the tree texture from tree.rgb; the
   colour count (6,579) is close to the Ubuntu reference
   (6,591).
+* **adv_texwinalign** — renders as expected; only
+  3 colours in the whole frame.
+* **adv_tvertex** — renders as expected.
+* **adv_vox** — a volume-rendered head in profile; the
+  slice striping matches the reference. Statistics and
+  the visual result are very close to the Ubuntu
+  reference (non-bg 22,461 vs 22,424; 94 vs 96 colours).
+  The run nevertheless exited with status 53. The cause
+  is on the sample's side: it declares `void main()`.
+  The shim's `glutMainLoop` returns after rendering one
+  frame, so control falls out of a `main` that has no
+  return value and the exit status is indeterminate.
+  With a real GLUT, `glutMainLoop` never returns, so
+  this never surfaces; the rendering itself is
+  unaffected.
 
-### Renders — batch 3 (first half + addendum B1)
+### Renders — batch 3
 
 The images below are the actual output rendered on
 NetBSD/x68k (same environment as the earlier batches), one
@@ -516,3 +531,15 @@ per sample.
 **adv_textrim** — rendered on NetBSD/x68k
 
 ![adv_textrim — NetBSD/x68k render](screenshots/netbsd-egl/adv_textrim.png)
+
+**adv_texwinalign** — rendered on NetBSD/x68k
+
+![adv_texwinalign — NetBSD/x68k render](screenshots/netbsd-egl/adv_texwinalign.png)
+
+**adv_tvertex** — rendered on NetBSD/x68k
+
+![adv_tvertex — NetBSD/x68k render](screenshots/netbsd-egl/adv_tvertex.png)
+
+**adv_vox** — rendered on NetBSD/x68k
+
+![adv_vox — NetBSD/x68k render](screenshots/netbsd-egl/adv_vox.png)

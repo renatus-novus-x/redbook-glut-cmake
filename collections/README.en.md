@@ -69,8 +69,8 @@ meaning).
 ## Verification results and images
 
 - Field verification on NetBSD/x68k:
-  [docs/netbsd-egl.md](docs/netbsd-egl.md) — 36 of the 89
-  shim-buildable programs have records so far (35 passes, plus 1
+  [docs/netbsd-egl.md](docs/netbsd-egl.md) — 39 of the 89
+  shim-buildable programs have records so far (38 passes, plus 1
   record-only entry where exiting exactly like the hosts is the
   expected result). Verification is ongoing. The rendered images
   are in
