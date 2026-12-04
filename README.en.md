@@ -91,6 +91,17 @@ Ubuntu reference. Details, timings and cautions (notably: context
 creation resets pix68k, so pix68k is a build host only) are in
 [docs/netbsd-egl.md](docs/netbsd-egl.md).
 
+## SGI Advanced collection
+
+The 92 demos from SGI's advanced course "Programming with
+OpenGL: Advanced Graphics Programming Techniques" are also
+scaffolded as a companion collection under
+[collections/](collections/). Their NetBSD/x68k EGL offscreen
+verification is in progress, with results in
+[collections/docs/netbsd-egl.md](collections/docs/netbsd-egl.md).
+See [collections/README.en.md](collections/README.en.md) for
+details.
+
 ## Sample list
 
 See [docs/samples.md](docs/samples.md) for all 56 samples with a

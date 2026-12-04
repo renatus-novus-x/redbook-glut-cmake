@@ -91,6 +91,16 @@ ix68k ゲスト（68030、Mesa 21.3.7 softpipe、スワップ約288MB）で
 作成で pix68k がリセットするため、pix68k はビルド専用であること）は
 [docs/netbsd-egl.ja.md](docs/netbsd-egl.ja.md) にあります。
 
+## SGI Advanced コレクション
+
+SGI の上級コース「Programming with OpenGL: Advanced Graphics
+Programming Techniques」のデモ92本も、対になるコレクションとして
+[collections/](collections/) に足場を用意しています。NetBSD/x68k
+での EGL オフスクリーン検証も進めており、結果は
+[collections/docs/netbsd-egl.ja.md](collections/docs/netbsd-egl.ja.md)
+にあります。詳しくは
+[collections/README.md](collections/README.md) を参照してください。
+
 ## サンプル一覧
 
 全56本の分類と NetBSD/x68k 候補の印は
