@@ -12,9 +12,10 @@
 `adv_mipmap_lines`、`adv_motionblur`、`adv_multilight`、
 `adv_occlude`、`adv_pointburst`、`adv_projshadow`、
 `adv_projtex`、および `adv_haloed` の回収、
-第3段（前半） — `adv_rasonly`、`adv_redblue_stereo`、
-`adv_sgiflag`、`adv_shadowfun`、`adv_shadowmap`、
-`adv_silhouette`、`adv_softshadow`
+第3段（前半＋追加分 B1） — `adv_rasonly`、
+`adv_redblue_stereo`、`adv_sgiflag`、`adv_shadowfun`、
+`adv_shadowmap`、`adv_silhouette`、`adv_softshadow`、
+`adv_tess`、`adv_textext`、`adv_textile`、`adv_textrim`
 （無改造のソースを [EGL シム](../../docs/egl-shim.ja.md) に対してビルド）
 
 ## 結論
@@ -37,10 +38,12 @@ EGL の surfaceless プラットフォームと Mesa のソフトウェア
 記録のみの1本は `adv_occlude` で、拡張不足で終了する点が
 ホストと一致しています（下記）。
 
-**第3段が始まり、前半の7本が全て合格しました。**
-ここまでの全段を通じて、**シムでビルド可能な advanced
-89本のうち32本に NetBSD の記録が付きました
-（合格31本＋記録のみ1本）**。第3段の後半7本は未実施です。
+**第3段は14本中11本が完了し、全て合格しました**
+（前半7本＋追加分 B1 の4本）。ここまでの全段を通じて、
+**シムでビルド可能な advanced 89本のうち36本に NetBSD
+の記録が付きました（合格35本＋記録のみ1本）**。第3段の
+残り3本（`adv_texwinalign`、`adv_tvertex`、`adv_vox`）は
+未実施です。
 
 合格したサンプルのうち `adv_accumaa`、`adv_convolve`、
 `adv_field`（第1段）と `adv_softshadow`（第3段）の4本は
@@ -381,16 +384,16 @@ EXT_histogram or EXT_blend_logic_op (or both)."）を
 
 ![adv_haloed — NetBSD/x68k render](screenshots/netbsd-egl/adv_haloed.png)
 
-## 結果 — 第3段（前半）
+## 結果 — 第3段（前半＋追加分 B1）
 
-第3段の対象は14本で、本節はその前半7本
-（`adv_rasonly`、`adv_redblue_stereo`、`adv_sgiflag`、
-`adv_shadowfun`、`adv_shadowmap`、`adv_silhouette`、
-`adv_softshadow`）の記録です。**7本全て合格**しました。
-後半7本（`adv_tess`、`adv_textext`、`adv_textile`、
-`adv_textrim`、`adv_texwinalign`、`adv_tvertex`、
-`adv_vox`）は未実施です。ゲスト・方法・照合は前段と
-同じです。
+第3段の対象は14本で、本節はそのうち完了した11本
+（前半7本：`adv_rasonly`、`adv_redblue_stereo`、
+`adv_sgiflag`、`adv_shadowfun`、`adv_shadowmap`、
+`adv_silhouette`、`adv_softshadow`、追加分 B1 の4本：
+`adv_tess`、`adv_textext`、`adv_textile`、`adv_textrim`）
+の記録です。**11本全て合格**しました。残り3本
+（`adv_texwinalign`、`adv_tvertex`、`adv_vox`）は
+未実施です。ゲスト・方法・照合は前段と同じです。
 
 | サンプル | ビルド rc | 実行 rc | サイズ | 背景以外 | 色数 | 判定 |
 |---|---|---|---|---|---|---|
@@ -401,6 +404,10 @@ EXT_histogram or EXT_blend_logic_op (or both)."）を
 | adv_shadowmap | 0 | 0 | 512×512 | 141,376 (53.93%) | 258 | 合格 |
 | adv_silhouette | 0 | 0 | 512×512 | 18,416 (7.03%) | 292 | 合格 |
 | adv_softshadow | 0 | 0 | 512×512 | 241,829 (92.25%) | 1,121 | 合格（記録あり） |
+| adv_tess | 0 | 0 | 512×512 | 64,394 (24.56%) | 247 | 合格 |
+| adv_textext | 0 | 0 | 512×512 | 4,017 (1.53%) | 256 | 合格 |
+| adv_textile | 0 | 0 | 300×300 | 27,420 (30.47%) | 26,557 | 合格 |
+| adv_textrim | 0 | 0 | 300×300 | 26,896 (29.88%) | 6,579 | 合格 |
 
 各サンプルの注記（初回フレーム対応の所見、目視）:
 
@@ -427,8 +434,17 @@ EXT_histogram or EXT_blend_logic_op (or both)."）を
   アキュムレーション系と同じ扱い）。背景以外ピクセル数
   （241,829、92.25%）は adv_shadowvol と一致し、同じ
   部屋シーンです。
+* **adv_tess** — 陰影球。統計は Ubuntu 基準と近接
+  （背景以外 64,394 対 64,452）、色数 247 で一致。
+* **adv_textext** — イタリック体セリフの「OpenGL」
+  文字列テクスチャ。Windows の基準撮影は白紙でしたが、
+  ゲスト側では本来の絵が描画されました。
+* **adv_textile** — マンドリルのタイル状透視グリッド。
+  色数は基準と近接。
+* **adv_textrim** — tree.rgb の木のテクスチャ。色数
+  6,579 で Ubuntu 基準（6,591）と近接。
 
-### 描画結果 — 第3段（前半）
+### 描画結果 — 第3段（前半＋追加分 B1）
 
 以下の画像は NetBSD/x68k 上での実際の描画出力です
 （前段と同じ環境）。サンプルごとに1枚ずつ示します。
@@ -460,3 +476,19 @@ EXT_histogram or EXT_blend_logic_op (or both)."）を
 **adv_softshadow** — NetBSD/x68k での描画（アキュムレーションなしの素のシーン）
 
 ![adv_softshadow — NetBSD/x68k render](screenshots/netbsd-egl/adv_softshadow.png)
+
+**adv_tess** — NetBSD/x68k での描画
+
+![adv_tess — NetBSD/x68k render](screenshots/netbsd-egl/adv_tess.png)
+
+**adv_textext** — NetBSD/x68k での描画
+
+![adv_textext — NetBSD/x68k render](screenshots/netbsd-egl/adv_textext.png)
+
+**adv_textile** — NetBSD/x68k での描画
+
+![adv_textile — NetBSD/x68k render](screenshots/netbsd-egl/adv_textile.png)
+
+**adv_textrim** — NetBSD/x68k での描画
+
+![adv_textrim — NetBSD/x68k render](screenshots/netbsd-egl/adv_textrim.png)

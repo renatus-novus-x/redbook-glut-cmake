@@ -12,9 +12,10 @@ batch 2 — `adv_comp`, `adv_decal`, `adv_dissolve`,
 `adv_mipmap_lines`, `adv_motionblur`, `adv_multilight`,
 `adv_occlude`, `adv_pointburst`, `adv_projshadow`,
 `adv_projtex`, plus the recovery of `adv_haloed`;
-batch 3 (first half) — `adv_rasonly`,
+batch 3 (first half + addendum B1) — `adv_rasonly`,
 `adv_redblue_stereo`, `adv_sgiflag`, `adv_shadowfun`,
-`adv_shadowmap`, `adv_silhouette`, `adv_softshadow`
+`adv_shadowmap`, `adv_silhouette`, `adv_softshadow`,
+`adv_tess`, `adv_textext`, `adv_textile`, `adv_textrim`
 (unmodified sources, built against the [EGL shim](../../docs/egl-shim.md))
 
 ## Conclusion
@@ -38,11 +39,13 @@ and 1 record-only** — `adv_occlude`, which exits over a
 missing extension exactly as it does on the hosts (see
 below).
 
-**Batch 3 has begun: its first half adds 7 more samples,
-all passing.** Across all batches so far, **32 of the 89
-advanced samples that build against the shim now have a
-NetBSD record: 31 passes and 1 record-only**. The second
-half of batch 3 (7 samples) has not been run yet.
+**Batch 3 is 11 of its 14 samples complete, all passing**
+(the first half of 7 plus the 4 of addendum B1). Across
+all batches so far, **36 of the 89 advanced samples that
+build against the shim now have a NetBSD record: 35 passes
+and 1 record-only**. The remaining 3 samples of batch 3
+(`adv_texwinalign`, `adv_tvertex`, `adv_vox`) have not been
+run yet.
 
 Four of the passing samples — `adv_accumaa`, `adv_convolve`
 and `adv_field` in batch 1, and `adv_softshadow` in batch 3 —
@@ -400,16 +403,17 @@ NetBSD/x68k (same environment as batch 1), one per sample.
 
 ![adv_haloed — NetBSD/x68k render](screenshots/netbsd-egl/adv_haloed.png)
 
-## Results — batch 3 (first half)
+## Results — batch 3 (first half + addendum B1)
 
-Batch 3 covers 14 samples; this section records its first
-half — `adv_rasonly`, `adv_redblue_stereo`, `adv_sgiflag`,
-`adv_shadowfun`, `adv_shadowmap`, `adv_silhouette`,
-`adv_softshadow`. **All 7 pass.** The second half —
-`adv_tess`, `adv_textext`, `adv_textile`, `adv_textrim`,
-`adv_texwinalign`, `adv_tvertex`, `adv_vox` — has not been
-run yet. The guest, method and comparison are the same as
-the earlier batches.
+Batch 3 covers 14 samples; this section records the 11
+that are complete — the first half of 7 (`adv_rasonly`,
+`adv_redblue_stereo`, `adv_sgiflag`, `adv_shadowfun`,
+`adv_shadowmap`, `adv_silhouette`, `adv_softshadow`) plus
+the 4 of addendum B1 (`adv_tess`, `adv_textext`,
+`adv_textile`, `adv_textrim`). **All 11 pass.** The
+remaining 3 — `adv_texwinalign`, `adv_tvertex`, `adv_vox`
+— have not been run yet. The guest, method and comparison
+are the same as the earlier batches.
 
 | Sample | Build rc | Run rc | Output | Non-bg pixels | Colours | Verdict |
 |---|---|---|---|---|---|---|
@@ -420,6 +424,10 @@ the earlier batches.
 | adv_shadowmap | 0 | 0 | 512×512 | 141,376 (53.93%) | 258 | Pass |
 | adv_silhouette | 0 | 0 | 512×512 | 18,416 (7.03%) | 292 | Pass |
 | adv_softshadow | 0 | 0 | 512×512 | 241,829 (92.25%) | 1,121 | Pass (recorded as-is) |
+| adv_tess | 0 | 0 | 512×512 | 64,394 (24.56%) | 247 | Pass |
+| adv_textext | 0 | 0 | 512×512 | 4,017 (1.53%) | 256 | Pass |
+| adv_textile | 0 | 0 | 300×300 | 27,420 (30.47%) | 26,557 | Pass |
+| adv_textrim | 0 | 0 | 300×300 | 26,896 (29.88%) | 6,579 | Pass |
 
 Per-sample notes (first-frame correspondence, by eye):
 
@@ -447,8 +455,19 @@ Per-sample notes (first-frame correspondence, by eye):
   same treatment as batch 1's accumulation samples. Its
   non-bg count (241,829, 92.25%) equals `adv_shadowvol`'s:
   the same room scene.
+* **adv_tess** — a shaded sphere. Statistics close to the
+  Ubuntu reference (non-bg 64,394 vs 64,452), and the
+  colour count matches exactly at 247.
+* **adv_textext** — the word "OpenGL" textured in an
+  italic serif face. The Windows reference capture was
+  blank, but the guest renders the intended picture.
+* **adv_textile** — a perspective grid of mandrill tiles;
+  the colour count is close to the reference.
+* **adv_textrim** — the tree texture from tree.rgb; the
+  colour count (6,579) is close to the Ubuntu reference
+  (6,591).
 
-### Renders — batch 3 (first half)
+### Renders — batch 3 (first half + addendum B1)
 
 The images below are the actual output rendered on
 NetBSD/x68k (same environment as the earlier batches), one
@@ -481,3 +500,19 @@ per sample.
 **adv_softshadow** — rendered on NetBSD/x68k (plain scene, no accumulation)
 
 ![adv_softshadow — NetBSD/x68k render](screenshots/netbsd-egl/adv_softshadow.png)
+
+**adv_tess** — rendered on NetBSD/x68k
+
+![adv_tess — NetBSD/x68k render](screenshots/netbsd-egl/adv_tess.png)
+
+**adv_textext** — rendered on NetBSD/x68k
+
+![adv_textext — NetBSD/x68k render](screenshots/netbsd-egl/adv_textext.png)
+
+**adv_textile** — rendered on NetBSD/x68k
+
+![adv_textile — NetBSD/x68k render](screenshots/netbsd-egl/adv_textile.png)
+
+**adv_textrim** — rendered on NetBSD/x68k
+
+![adv_textrim — NetBSD/x68k render](screenshots/netbsd-egl/adv_textrim.png)
