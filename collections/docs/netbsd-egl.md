@@ -11,7 +11,10 @@ batch 2 — `adv_comp`, `adv_decal`, `adv_dissolve`,
 `adv_envmap`, `adv_hello2rts`, `adv_imgproc`,
 `adv_mipmap_lines`, `adv_motionblur`, `adv_multilight`,
 `adv_occlude`, `adv_pointburst`, `adv_projshadow`,
-`adv_projtex`, plus the recovery of `adv_haloed`
+`adv_projtex`, plus the recovery of `adv_haloed`;
+batch 3 (first half) — `adv_rasonly`,
+`adv_redblue_stereo`, `adv_sgiflag`, `adv_shadowfun`,
+`adv_shadowmap`, `adv_silhouette`, `adv_softshadow`
 (unmodified sources, built against the [EGL shim](../../docs/egl-shim.md))
 
 ## Conclusion
@@ -35,11 +38,18 @@ and 1 record-only** — `adv_occlude`, which exits over a
 missing extension exactly as it does on the hosts (see
 below).
 
-Three of the passing samples — `adv_accumaa`, `adv_convolve`
-and `adv_field` — depend on the accumulation buffer or on
-convolution, which this route does not provide; for these, the
-correct record is the plain, unprocessed scene, and that is
-what is recorded (see the per-sample notes).
+**Batch 3 has begun: its first half adds 7 more samples,
+all passing.** Across all batches so far, **32 of the 89
+advanced samples that build against the shim now have a
+NetBSD record: 31 passes and 1 record-only**. The second
+half of batch 3 (7 samples) has not been run yet.
+
+Four of the passing samples — `adv_accumaa`, `adv_convolve`
+and `adv_field` in batch 1, and `adv_softshadow` in batch 3 —
+depend on the accumulation buffer or on convolution, which
+this route does not provide; for these, the correct record is
+the plain, unprocessed scene, and that is what is recorded
+(see the per-sample notes).
 
 ## Environment
 
@@ -389,3 +399,85 @@ NetBSD/x68k (same environment as batch 1), one per sample.
 **adv_haloed** — rendered on NetBSD/x68k (recovered from batch 1)
 
 ![adv_haloed — NetBSD/x68k render](screenshots/netbsd-egl/adv_haloed.png)
+
+## Results — batch 3 (first half)
+
+Batch 3 covers 14 samples; this section records its first
+half — `adv_rasonly`, `adv_redblue_stereo`, `adv_sgiflag`,
+`adv_shadowfun`, `adv_shadowmap`, `adv_silhouette`,
+`adv_softshadow`. **All 7 pass.** The second half —
+`adv_tess`, `adv_textext`, `adv_textile`, `adv_textrim`,
+`adv_texwinalign`, `adv_tvertex`, `adv_vox` — has not been
+run yet. The guest, method and comparison are the same as
+the earlier batches.
+
+| Sample | Build rc | Run rc | Output | Non-bg pixels | Colours | Verdict |
+|---|---|---|---|---|---|---|
+| adv_rasonly | 0 | 0 | 400×400 | 25,760 (16.10%) | 15,867 | Pass |
+| adv_redblue_stereo | 0 | 0 | 512×512 | 19,654 (7.50%) | 75 | Pass |
+| adv_sgiflag | 0 | 0 | 400×400 | 33,081 (20.68%) | 138 | Pass |
+| adv_shadowfun | 0 | 0 | 300×300 | 83,455 (92.73%) | 945 | Pass |
+| adv_shadowmap | 0 | 0 | 512×512 | 141,376 (53.93%) | 258 | Pass |
+| adv_silhouette | 0 | 0 | 512×512 | 18,416 (7.03%) | 292 | Pass |
+| adv_softshadow | 0 | 0 | 512×512 | 241,829 (92.25%) | 1,121 | Pass (recorded as-is) |
+
+Per-sample notes (first-frame correspondence, by eye):
+
+* **adv_rasonly** — renders as expected; the composition
+  matches the host references.
+* **adv_redblue_stereo** — renders as expected (the
+  red/blue stereo pair in a single frame).
+* **adv_sgiflag** — renders as expected.
+* **adv_shadowfun** — renders as expected.
+* **adv_shadowmap** — the sample looks for
+  `SGIX_depth_texture` / `SGIX_shadow`. The shim's
+  `glutExtensionSupported` answers honestly from the actual
+  extension string (`GL_SGIX_shadow` is not available,
+  `GL_ARB_shadow` is), so the sample runs its fallback
+  path: a red sphere and a blue box on a grey ground, with
+  a soft shadow under the sphere. Statistics are very
+  close to the Ubuntu reference (non-bg 141,376 vs
+  141,436).
+* **adv_silhouette** — statistics close to the reference
+  (non-bg 18,416 vs 18,476).
+* **adv_softshadow** — the sample builds its soft shadows
+  by accumulating multiple jittered renders. With
+  `GLUT_ACCUM` declined, the first frame is the plain
+  scene drawn once, which is the correct record — the
+  same treatment as batch 1's accumulation samples. Its
+  non-bg count (241,829, 92.25%) equals `adv_shadowvol`'s:
+  the same room scene.
+
+### Renders — batch 3 (first half)
+
+The images below are the actual output rendered on
+NetBSD/x68k (same environment as the earlier batches), one
+per sample.
+
+**adv_rasonly** — rendered on NetBSD/x68k
+
+![adv_rasonly — NetBSD/x68k render](screenshots/netbsd-egl/adv_rasonly.png)
+
+**adv_redblue_stereo** — rendered on NetBSD/x68k
+
+![adv_redblue_stereo — NetBSD/x68k render](screenshots/netbsd-egl/adv_redblue_stereo.png)
+
+**adv_sgiflag** — rendered on NetBSD/x68k
+
+![adv_sgiflag — NetBSD/x68k render](screenshots/netbsd-egl/adv_sgiflag.png)
+
+**adv_shadowfun** — rendered on NetBSD/x68k
+
+![adv_shadowfun — NetBSD/x68k render](screenshots/netbsd-egl/adv_shadowfun.png)
+
+**adv_shadowmap** — rendered on NetBSD/x68k
+
+![adv_shadowmap — NetBSD/x68k render](screenshots/netbsd-egl/adv_shadowmap.png)
+
+**adv_silhouette** — rendered on NetBSD/x68k
+
+![adv_silhouette — NetBSD/x68k render](screenshots/netbsd-egl/adv_silhouette.png)
+
+**adv_softshadow** — rendered on NetBSD/x68k (plain scene, no accumulation)
+
+![adv_softshadow — NetBSD/x68k render](screenshots/netbsd-egl/adv_softshadow.png)

@@ -11,7 +11,10 @@
 `adv_envmap`、`adv_hello2rts`、`adv_imgproc`、
 `adv_mipmap_lines`、`adv_motionblur`、`adv_multilight`、
 `adv_occlude`、`adv_pointburst`、`adv_projshadow`、
-`adv_projtex`、および `adv_haloed` の回収
+`adv_projtex`、および `adv_haloed` の回収、
+第3段（前半） — `adv_rasonly`、`adv_redblue_stereo`、
+`adv_sgiflag`、`adv_shadowfun`、`adv_shadowmap`、
+`adv_silhouette`、`adv_softshadow`
 （無改造のソースを [EGL シム](../../docs/egl-shim.ja.md) に対してビルド）
 
 ## 結論
@@ -34,9 +37,15 @@ EGL の surfaceless プラットフォームと Mesa のソフトウェア
 記録のみの1本は `adv_occlude` で、拡張不足で終了する点が
 ホストと一致しています（下記）。
 
-合格した11本のうち `adv_accumaa`、`adv_convolve`、`adv_field`
-の3本はアキュムレーションバッファや畳み込みに依存しますが、
-この経路では提供されません。この3本については、加工されない
+**第3段が始まり、前半の7本が全て合格しました。**
+ここまでの全段を通じて、**シムでビルド可能な advanced
+89本のうち32本に NetBSD の記録が付きました
+（合格31本＋記録のみ1本）**。第3段の後半7本は未実施です。
+
+合格したサンプルのうち `adv_accumaa`、`adv_convolve`、
+`adv_field`（第1段）と `adv_softshadow`（第3段）の4本は
+アキュムレーションバッファや畳み込みに依存しますが、
+この経路では提供されません。この4本については、加工されない
 「素のシーン」こそが正解の記録であり、そのとおり記録しました
 （各サンプルの注記参照）。
 
@@ -371,3 +380,83 @@ EXT_histogram or EXT_blend_logic_op (or both)."）を
 **adv_haloed** — NetBSD/x68k での描画（第1段から回収）
 
 ![adv_haloed — NetBSD/x68k render](screenshots/netbsd-egl/adv_haloed.png)
+
+## 結果 — 第3段（前半）
+
+第3段の対象は14本で、本節はその前半7本
+（`adv_rasonly`、`adv_redblue_stereo`、`adv_sgiflag`、
+`adv_shadowfun`、`adv_shadowmap`、`adv_silhouette`、
+`adv_softshadow`）の記録です。**7本全て合格**しました。
+後半7本（`adv_tess`、`adv_textext`、`adv_textile`、
+`adv_textrim`、`adv_texwinalign`、`adv_tvertex`、
+`adv_vox`）は未実施です。ゲスト・方法・照合は前段と
+同じです。
+
+| サンプル | ビルド rc | 実行 rc | サイズ | 背景以外 | 色数 | 判定 |
+|---|---|---|---|---|---|---|
+| adv_rasonly | 0 | 0 | 400×400 | 25,760 (16.10%) | 15,867 | 合格 |
+| adv_redblue_stereo | 0 | 0 | 512×512 | 19,654 (7.50%) | 75 | 合格 |
+| adv_sgiflag | 0 | 0 | 400×400 | 33,081 (20.68%) | 138 | 合格 |
+| adv_shadowfun | 0 | 0 | 300×300 | 83,455 (92.73%) | 945 | 合格 |
+| adv_shadowmap | 0 | 0 | 512×512 | 141,376 (53.93%) | 258 | 合格 |
+| adv_silhouette | 0 | 0 | 512×512 | 18,416 (7.03%) | 292 | 合格 |
+| adv_softshadow | 0 | 0 | 512×512 | 241,829 (92.25%) | 1,121 | 合格（記録あり） |
+
+各サンプルの注記（初回フレーム対応の所見、目視）:
+
+* **adv_rasonly** — 期待像どおり。構図はホスト基準と
+  一致しています。
+* **adv_redblue_stereo** — 期待像どおり（赤青ステレオの
+  ペアを1フレームに描画）。
+* **adv_sgiflag** — 期待像どおり。
+* **adv_shadowfun** — 期待像どおり。
+* **adv_shadowmap** — このサンプルは
+  `SGIX_depth_texture`／`SGIX_shadow` を探します。
+  シムの `glutExtensionSupported` は実際の拡張文字列
+  から正直に答えるため（`GL_SGIX_shadow` は不可、
+  `GL_ARB_shadow` は可）、サンプルはフォールバック
+  経路で動作しました。灰色の地面に赤い球と青い箱、
+  球の下に柔らかい影が出ています。統計は Ubuntu 基準
+  と非常に近接（背景以外 141,376 対 141,436）。
+* **adv_silhouette** — 基準と統計近接（背景以外
+  18,416 対 18,476）。
+* **adv_softshadow** — 柔らかい影を、ずらした複数回
+  描画のアキュムレーションで作るサンプルです。
+  GLUT_ACCUM が無効化されるため、第1フレームは素の
+  シーン1回描画となり、それが正解の記録です（第1段の
+  アキュムレーション系と同じ扱い）。背景以外ピクセル数
+  （241,829、92.25%）は adv_shadowvol と一致し、同じ
+  部屋シーンです。
+
+### 描画結果 — 第3段（前半）
+
+以下の画像は NetBSD/x68k 上での実際の描画出力です
+（前段と同じ環境）。サンプルごとに1枚ずつ示します。
+
+**adv_rasonly** — NetBSD/x68k での描画
+
+![adv_rasonly — NetBSD/x68k render](screenshots/netbsd-egl/adv_rasonly.png)
+
+**adv_redblue_stereo** — NetBSD/x68k での描画
+
+![adv_redblue_stereo — NetBSD/x68k render](screenshots/netbsd-egl/adv_redblue_stereo.png)
+
+**adv_sgiflag** — NetBSD/x68k での描画
+
+![adv_sgiflag — NetBSD/x68k render](screenshots/netbsd-egl/adv_sgiflag.png)
+
+**adv_shadowfun** — NetBSD/x68k での描画
+
+![adv_shadowfun — NetBSD/x68k render](screenshots/netbsd-egl/adv_shadowfun.png)
+
+**adv_shadowmap** — NetBSD/x68k での描画
+
+![adv_shadowmap — NetBSD/x68k render](screenshots/netbsd-egl/adv_shadowmap.png)
+
+**adv_silhouette** — NetBSD/x68k での描画
+
+![adv_silhouette — NetBSD/x68k render](screenshots/netbsd-egl/adv_silhouette.png)
+
+**adv_softshadow** — NetBSD/x68k での描画（アキュムレーションなしの素のシーン）
+
+![adv_softshadow — NetBSD/x68k render](screenshots/netbsd-egl/adv_softshadow.png)
