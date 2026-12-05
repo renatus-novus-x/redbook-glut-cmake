@@ -2,7 +2,7 @@
 
 [English](netbsd-egl.md) | 日本語
 
-検証日: 2026-12-03〜2026-12-04 (JST)
+検証日: 2026-12-03〜2026-12-05 (JST)
 サンプル: 第1段 — `adv_shadowvol`、`adv_accumaa`、
 `adv_af_depthcue`、`adv_af_teapots`、`adv_boundary`、
 `adv_convolve`、`adv_csg`、`adv_envphong`、`adv_field`、
@@ -16,7 +16,13 @@
 `adv_redblue_stereo`、`adv_sgiflag`、`adv_shadowfun`、
 `adv_shadowmap`、`adv_silhouette`、`adv_softshadow`、
 `adv_tess`、`adv_textext`、`adv_textile`、`adv_textrim`、
-`adv_texwinalign`、`adv_tvertex`、`adv_vox`
+`adv_texwinalign`、`adv_tvertex`、`adv_vox`、
+第4段 — `adv_warp`、`adv97_accconvolve`、
+`adv97_accumaa`、`adv97_alphablend`、
+`adv97_alphablendnosort`、`adv97_billboard`、
+`adv97_bubble`、`adv97_bump`、`adv97_chromakey`、
+`adv97_chromakey_fancy`、`adv97_cloud`、`adv97_cloudl`、
+`adv97_complexity`、`adv97_csg`
 （無改造のソースを [EGL シム](../../docs/egl-shim.ja.md) に対してビルド）
 
 ## 結論
@@ -40,16 +46,21 @@ EGL の surfaceless プラットフォームと Mesa のソフトウェア
 ホストと一致しています（下記）。
 
 **第3段は完結し、14本全てが合格しました。**
+
+**第4段では14本が増え、合格12本＋記録のみ2本です。**
 ここまでの全段を通じて、**シムでビルド可能な
-advanced 89本のうち39本に NetBSD の記録が付きました
-（合格38本＋記録のみ1本）**。
+advanced 89本のうち53本に NetBSD の記録が付きました
+（合格50本＋記録のみ3本）**。記録のみの2本
+（`adv97_bubble`、`adv97_bump`）は、データファイル
+欠落で終了する点がホストと一致しています（下記）。
 
 合格したサンプルのうち `adv_accumaa`、`adv_convolve`、
 `adv_field`（第1段）と `adv_softshadow`（第3段）の4本は
 アキュムレーションバッファや畳み込みに依存しますが、
 この経路では提供されません。この4本については、加工されない
 「素のシーン」こそが正解の記録であり、そのとおり記録しました
-（各サンプルの注記参照）。
+（各サンプルの注記参照）。第4段の `adv97_accumaa` と
+`adv97_accconvolve` も同じ扱いです。
 
 ## 実行環境
 
@@ -520,3 +531,140 @@ EXT_histogram or EXT_blend_logic_op (or both)."）を
 **adv_vox** — NetBSD/x68k での描画
 
 ![adv_vox — NetBSD/x68k render](screenshots/netbsd-egl/adv_vox.png)
+
+## 結果 — 第4段
+
+第4段の対象は14本（`adv_warp` と adv97 系13本）で、
+5つのランに分けて実施しました（2本・2本・4本・4本・
+2本）。**合格12本＋記録のみ2本**です。ゲスト・方法・
+照合は前段と同じです。adv97 群は作業ディレクトリ直下の
+`data/` からデータを読むため、ホスト撮影と同条件で
+`mandrill256.rgb`、`brick.rgb`、`swamp.rgb`、
+`blurredsgi.bw`、`clouds.bw` を同梱しました。
+`adv97_bubble`（`data/cv.rgb`）と `adv97_bump`
+（`data/ogllogo.bw`）は意図的に同梱せず、ホストと同じ
+「データ欠落で終了」を再現する条件にしました。
+`adv_warp` はホスト撮影と同様に `mandrill.rgb` を
+引数に実行しました。
+
+| サンプル | ビルド rc | 実行 rc | サイズ | 背景以外 | 色数 | 判定 |
+|---|---|---|---|---|---|---|
+| adv_warp | 0 | 0 | 300×300 | 0 (0.00%) | 1 | 合格（記録あり） |
+| adv97_accconvolve | 0 | 0 | 256×256 | 65,527 (99.99%) | 60,030 | 合格 |
+| adv97_accumaa | 0 | 0 | 512×512 | 241,818 (92.25%) | 1,062 | 合格（記録あり） |
+| adv97_alphablend | 0 | 0 | 512×512 | 231,462 (88.30%) | 4,729 | 合格 |
+| adv97_alphablendnosort | 0 | 0 | 512×512 | 231,462 (88.30%) | 5,540 | 合格 |
+| adv97_billboard | 0 | 0 | 512×512 | 63,334 (24.16%) | 14 | 合格 |
+| adv97_bubble | 0 | 1 | ― | ― | ― | 記録のみ — 終了自体が一致（下記） |
+| adv97_bump | 0 | 1 | ― | ― | ― | 記録のみ — 終了自体が一致（下記） |
+| adv97_chromakey | 0 | 0 | 512×512 | 149,548 (57.05%) | 256 | 合格（備考あり） |
+| adv97_chromakey_fancy | 0 | 0 | 922×596 | 366,335 (66.67%) | 70,671 | 合格 |
+| adv97_cloud | 0 | 0 | 512×512 | 102,912 (39.26%) | 1,069 | 合格 |
+| adv97_cloudl | 0 | 0 | 512×512 | 108,233 (41.29%) | 4,435 | 合格 |
+| adv97_complexity | 0 | 0 | 512×512 | 73,040 (27.86%) | 205 | 合格 |
+| adv97_csg | 0 | 0 | 512×512 | 48,796 (18.61%) | 332 | 合格 |
+
+各サンプルの注記（初回フレーム対応の所見、目視）:
+
+* **adv_warp** — 第1フレームは全面均一（300×300、
+  1色）。最初の idle を経て絵が組み上がる設計のため、
+  **第1フレームの均一画面が正解**です（第2段の
+  `adv_dissolve` と同じ記録ルール）。
+* **adv97_accconvolve** — 実行中に GL の
+  "Error: invalid operation" が表示されました
+  （アキュムレーションバッファ操作はシムで無効化
+  されるためで、描画は成立しています）。畳み込み後の
+  mandrill が Windows 基準と構成一致。Ubuntu 基準は
+  FBConfig エラーで起動失敗し、ありません。
+* **adv97_accumaa** — GLUT_ACCUM はシムが無効化し、
+  素のシーン1回描画が正解の記録です（第1段の
+  `adv_accumaa` と同じ扱いで、統計も同値：背景以外
+  241,818、色数 1,062）。Ubuntu 基準は FBConfig
+  エラーで無く、Windows 基準の統計（背景以外
+  89.12%、色数 1,224）と対応します。
+* **adv97_alphablend** — 基準と統計・構図が対応。
+* **adv97_alphablendnosort** — 背景以外ピクセル数は
+  `adv97_alphablend` と同数（231,462）で、色数の差
+  （5,540 対 4,729）が未ソートのブレンド順序の違い
+  として現れています。
+* **adv97_billboard** — 色数14が Ubuntu 基準と
+  完全一致。
+* **adv97_chromakey** — 基準側に有効な撮影が
+  ありません（Windows 基準は実質真っ黒で、非背景
+  5.98% はウィンドウ枠分。Ubuntu 基準は FBConfig
+  エラーで無し）。ゲストはロゴのシーンを描画し
+  （背景以外 57.05%、256色）、描画の成立とシーン
+  構成の目視をもって合格としました。
+* **adv97_chromakey_fancy** — Windows 基準
+  （938×635、非背景 74.34%）と構成一致。
+* **adv97_cloud** — 基準と統計・構図が対応。
+* **adv97_cloudl** — 基準と統計・構図が対応。
+* **adv97_complexity** — 色数205が Ubuntu 基準と
+  完全一致。
+* **adv97_csg** — Ubuntu 基準とほぼ一致（背景以外
+  48,796 対 48,726、色数 332 対 334）。
+
+## adv97_bubble / adv97_bump: 記録のみ — 終了すること自体がホストと一致
+
+`adv97_bubble` は `data/cv.rgb`、`adv97_bump` は
+`data/ogllogo.bw` を必要としますが、どちらも
+GLUT データ配布物に含まれていません。ビルド rc=0 の後、
+データファイル欠落で rc=1 で終了し、画像はありません。
+ホスト2環境とも同じ理由で基準画像が無いため、
+**終了すること自体が一致**という記録にします
+（`adv_occlude` と同じ扱い）。描画結果はありません。
+
+### 描画結果 — 第4段
+
+以下の画像は NetBSD/x68k 上での実際の描画出力です
+（前段と同じ環境）。サンプルごとに1枚ずつ示します。
+`adv97_bubble` と `adv97_bump` は上記の理由で
+画像がありません。
+
+**adv_warp** — NetBSD/x68k での描画（第1フレームは均一が正解）
+
+![adv_warp — NetBSD/x68k render](screenshots/netbsd-egl/adv_warp.png)
+
+**adv97_accconvolve** — NetBSD/x68k での描画
+
+![adv97_accconvolve — NetBSD/x68k render](screenshots/netbsd-egl/adv97_accconvolve.png)
+
+**adv97_accumaa** — NetBSD/x68k での描画（アキュムレーションなしの素のシーン）
+
+![adv97_accumaa — NetBSD/x68k render](screenshots/netbsd-egl/adv97_accumaa.png)
+
+**adv97_alphablend** — NetBSD/x68k での描画
+
+![adv97_alphablend — NetBSD/x68k render](screenshots/netbsd-egl/adv97_alphablend.png)
+
+**adv97_alphablendnosort** — NetBSD/x68k での描画
+
+![adv97_alphablendnosort — NetBSD/x68k render](screenshots/netbsd-egl/adv97_alphablendnosort.png)
+
+**adv97_billboard** — NetBSD/x68k での描画
+
+![adv97_billboard — NetBSD/x68k render](screenshots/netbsd-egl/adv97_billboard.png)
+
+**adv97_chromakey** — NetBSD/x68k での描画
+
+![adv97_chromakey — NetBSD/x68k render](screenshots/netbsd-egl/adv97_chromakey.png)
+
+**adv97_chromakey_fancy** — NetBSD/x68k での描画
+
+![adv97_chromakey_fancy — NetBSD/x68k render](screenshots/netbsd-egl/adv97_chromakey_fancy.png)
+
+**adv97_cloud** — NetBSD/x68k での描画
+
+![adv97_cloud — NetBSD/x68k render](screenshots/netbsd-egl/adv97_cloud.png)
+
+**adv97_cloudl** — NetBSD/x68k での描画
+
+![adv97_cloudl — NetBSD/x68k render](screenshots/netbsd-egl/adv97_cloudl.png)
+
+**adv97_complexity** — NetBSD/x68k での描画
+
+![adv97_complexity — NetBSD/x68k render](screenshots/netbsd-egl/adv97_complexity.png)
+
+**adv97_csg** — NetBSD/x68k での描画
+
+![adv97_csg — NetBSD/x68k render](screenshots/netbsd-egl/adv97_csg.png)

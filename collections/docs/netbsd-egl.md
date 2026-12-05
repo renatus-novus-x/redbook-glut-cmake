@@ -2,7 +2,7 @@
 
 English | [日本語](netbsd-egl.ja.md)
 
-Verification dates: 2026-12-03 – 2026-12-04 (JST)
+Verification dates: 2026-12-03 – 2026-12-05 (JST)
 Samples: batch 1 — `adv_shadowvol`, `adv_accumaa`,
 `adv_af_depthcue`, `adv_af_teapots`, `adv_boundary`,
 `adv_convolve`, `adv_csg`, `adv_envphong`, `adv_field`,
@@ -16,7 +16,13 @@ batch 3 — `adv_rasonly`,
 `adv_redblue_stereo`, `adv_sgiflag`, `adv_shadowfun`,
 `adv_shadowmap`, `adv_silhouette`, `adv_softshadow`,
 `adv_tess`, `adv_textext`, `adv_textile`, `adv_textrim`,
-`adv_texwinalign`, `adv_tvertex`, `adv_vox`
+`adv_texwinalign`, `adv_tvertex`, `adv_vox`;
+batch 4 — `adv_warp`, `adv97_accconvolve`,
+`adv97_accumaa`, `adv97_alphablend`,
+`adv97_alphablendnosort`, `adv97_billboard`,
+`adv97_bubble`, `adv97_bump`, `adv97_chromakey`,
+`adv97_chromakey_fancy`, `adv97_cloud`, `adv97_cloudl`,
+`adv97_complexity`, `adv97_csg`
 (unmodified sources, built against the [EGL shim](../../docs/egl-shim.md))
 
 ## Conclusion
@@ -41,16 +47,22 @@ missing extension exactly as it does on the hosts (see
 below).
 
 **Batch 3 is now complete: all 14 of its samples pass.**
-Across all batches so far, **39 of the 89 advanced samples
-that build against the shim now have a NetBSD record:
-38 passes and 1 record-only**.
+
+**Batch 4 adds 14 more samples: 12 passes and 2
+record-only.** Across all batches so far, **53 of the 89
+advanced samples that build against the shim now have a
+NetBSD record: 50 passes and 3 record-only**. The two new
+record-only samples, `adv97_bubble` and `adv97_bump`, exit
+over missing data files exactly as they do on the hosts
+(see below).
 
 Four of the passing samples — `adv_accumaa`, `adv_convolve`
 and `adv_field` in batch 1, and `adv_softshadow` in batch 3 —
 depend on the accumulation buffer or on convolution, which
 this route does not provide; for these, the correct record is
 the plain, unprocessed scene, and that is what is recorded
-(see the per-sample notes).
+(see the per-sample notes). Batch 4's `adv97_accumaa` and
+`adv97_accconvolve` receive the same treatment.
 
 ## Environment
 
@@ -543,3 +555,148 @@ per sample.
 **adv_vox** — rendered on NetBSD/x68k
 
 ![adv_vox — NetBSD/x68k render](screenshots/netbsd-egl/adv_vox.png)
+
+## Results — batch 4
+
+Batch 4 covers 14 samples (`adv_warp` and 13 from the
+adv97 set), run in five groups of 2, 2, 4, 4 and 2:
+**12 passes and 2 record-only.** The guest, method and
+comparison are the same as the earlier batches. The adv97
+programs read their data from a `data/` directory beside
+the working directory, so `mandrill256.rgb`, `brick.rgb`,
+`swamp.rgb`, `blurredsgi.bw` and `clouds.bw` were bundled
+to match the host capture conditions. `adv97_bubble`
+(`data/cv.rgb`) and `adv97_bump` (`data/ogllogo.bw`) were
+deliberately not bundled, reproducing the hosts' "exits
+over missing data" condition. `adv_warp` was run with
+`mandrill.rgb` as its argument, as in the host captures.
+
+| Sample | Build rc | Run rc | Output | Non-bg pixels | Colours | Verdict |
+|---|---|---|---|---|---|---|
+| adv_warp | 0 | 0 | 300×300 | 0 (0.00%) | 1 | Pass (recorded as-is) |
+| adv97_accconvolve | 0 | 0 | 256×256 | 65,527 (99.99%) | 60,030 | Pass |
+| adv97_accumaa | 0 | 0 | 512×512 | 241,818 (92.25%) | 1,062 | Pass (recorded as-is) |
+| adv97_alphablend | 0 | 0 | 512×512 | 231,462 (88.30%) | 4,729 | Pass |
+| adv97_alphablendnosort | 0 | 0 | 512×512 | 231,462 (88.30%) | 5,540 | Pass |
+| adv97_billboard | 0 | 0 | 512×512 | 63,334 (24.16%) | 14 | Pass |
+| adv97_bubble | 0 | 1 | — | — | — | Record only — the exit itself matches (below) |
+| adv97_bump | 0 | 1 | — | — | — | Record only — the exit itself matches (below) |
+| adv97_chromakey | 0 | 0 | 512×512 | 149,548 (57.05%) | 256 | Pass (see note) |
+| adv97_chromakey_fancy | 0 | 0 | 922×596 | 366,335 (66.67%) | 70,671 | Pass |
+| adv97_cloud | 0 | 0 | 512×512 | 102,912 (39.26%) | 1,069 | Pass |
+| adv97_cloudl | 0 | 0 | 512×512 | 108,233 (41.29%) | 4,435 | Pass |
+| adv97_complexity | 0 | 0 | 512×512 | 73,040 (27.86%) | 205 | Pass |
+| adv97_csg | 0 | 0 | 512×512 | 48,796 (18.61%) | 332 | Pass |
+
+Per-sample notes (first-frame correspondence, by eye):
+
+* **adv_warp** — the first frame is uniformly one colour
+  (300×300, 1 colour). The picture is built up after the
+  first idle callback, so **a uniform first frame is the
+  correct record** — the same recording rule as batch 2's
+  `adv_dissolve`.
+* **adv97_accconvolve** — a GL "Error: invalid operation"
+  message appears during the run, because accumulation
+  buffer operations are declined by the shim; the
+  rendering itself completes. The convolved mandrill
+  matches the Windows reference in composition. There is
+  no Ubuntu reference: it fails to start there with an
+  FBConfig error.
+* **adv97_accumaa** — the shim declines `GLUT_ACCUM`, so
+  the plain scene drawn once is the correct record — the
+  same treatment as batch 1's `adv_accumaa`, with
+  identical statistics (non-bg 241,818; 1,062 colours).
+  There is no Ubuntu reference (FBConfig error); the
+  statistics correspond to the Windows reference (non-bg
+  89.12%, 1,224 colours).
+* **adv97_alphablend** — statistics and composition
+  correspond to the references.
+* **adv97_alphablendnosort** — the non-bg pixel count is
+  identical to `adv97_alphablend`'s (231,462); the colour
+  count difference (5,540 vs 4,729) is where the
+  unsorted blending order shows up.
+* **adv97_billboard** — the colour count of 14 matches
+  the Ubuntu reference exactly.
+* **adv97_chromakey** — there is no valid reference
+  capture: the Windows capture is effectively black (its
+  5.98% non-bg is window frame), and the Ubuntu side
+  fails with an FBConfig error. The guest renders the
+  logo scene (non-bg 57.05%, 256 colours), so this is
+  recorded as a pass on the strength of the completed
+  render and the scene composition seen by eye.
+* **adv97_chromakey_fancy** — matches the Windows
+  reference (938×635, non-bg 74.34%) in composition.
+* **adv97_cloud** — statistics and composition correspond
+  to the references.
+* **adv97_cloudl** — statistics and composition
+  correspond to the references.
+* **adv97_complexity** — the colour count of 205 matches
+  the Ubuntu reference exactly.
+* **adv97_csg** — very close to the Ubuntu reference
+  (non-bg 48,796 vs 48,726; 332 vs 334 colours).
+
+## adv97_bubble / adv97_bump: record only — the exit itself matches the hosts
+
+`adv97_bubble` needs `data/cv.rgb` and `adv97_bump`
+needs `data/ogllogo.bw`; neither file is part of the
+GLUT data distribution. After building with rc=0, both
+exit with rc=1 over the missing data file and produce no
+image. Both host environments likewise have no reference
+image for them, for the same reason, so the record is
+that **the exit itself matches** — the same treatment as
+`adv_occlude`. There are no renders.
+
+### Renders — batch 4
+
+The images below are the actual output rendered on
+NetBSD/x68k (same environment as the earlier batches), one
+per sample. `adv97_bubble` and `adv97_bump` have no image,
+for the reason given above.
+
+**adv_warp** — rendered on NetBSD/x68k (a uniform first frame is correct)
+
+![adv_warp — NetBSD/x68k render](screenshots/netbsd-egl/adv_warp.png)
+
+**adv97_accconvolve** — rendered on NetBSD/x68k
+
+![adv97_accconvolve — NetBSD/x68k render](screenshots/netbsd-egl/adv97_accconvolve.png)
+
+**adv97_accumaa** — rendered on NetBSD/x68k (plain scene, no accumulation)
+
+![adv97_accumaa — NetBSD/x68k render](screenshots/netbsd-egl/adv97_accumaa.png)
+
+**adv97_alphablend** — rendered on NetBSD/x68k
+
+![adv97_alphablend — NetBSD/x68k render](screenshots/netbsd-egl/adv97_alphablend.png)
+
+**adv97_alphablendnosort** — rendered on NetBSD/x68k
+
+![adv97_alphablendnosort — NetBSD/x68k render](screenshots/netbsd-egl/adv97_alphablendnosort.png)
+
+**adv97_billboard** — rendered on NetBSD/x68k
+
+![adv97_billboard — NetBSD/x68k render](screenshots/netbsd-egl/adv97_billboard.png)
+
+**adv97_chromakey** — rendered on NetBSD/x68k
+
+![adv97_chromakey — NetBSD/x68k render](screenshots/netbsd-egl/adv97_chromakey.png)
+
+**adv97_chromakey_fancy** — rendered on NetBSD/x68k
+
+![adv97_chromakey_fancy — NetBSD/x68k render](screenshots/netbsd-egl/adv97_chromakey_fancy.png)
+
+**adv97_cloud** — rendered on NetBSD/x68k
+
+![adv97_cloud — NetBSD/x68k render](screenshots/netbsd-egl/adv97_cloud.png)
+
+**adv97_cloudl** — rendered on NetBSD/x68k
+
+![adv97_cloudl — NetBSD/x68k render](screenshots/netbsd-egl/adv97_cloudl.png)
+
+**adv97_complexity** — rendered on NetBSD/x68k
+
+![adv97_complexity — NetBSD/x68k render](screenshots/netbsd-egl/adv97_complexity.png)
+
+**adv97_csg** — rendered on NetBSD/x68k
+
+![adv97_csg — NetBSD/x68k render](screenshots/netbsd-egl/adv97_csg.png)

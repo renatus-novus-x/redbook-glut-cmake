@@ -66,8 +66,8 @@ cmake --build build-advanced -j
 
 - NetBSD/x68k での実地検証：
   [docs/netbsd-egl.ja.md](docs/netbsd-egl.ja.md) —
-  シムでビルド可能な89本のうち39本に記録があります
-  （合格38本＋「終了すること自体がホストと一致」の記録のみ1本）。
+  シムでビルド可能な89本のうち53本に記録があります
+  （合格50本＋「終了すること自体がホストと一致」の記録のみ3本）。
   検証は継続中です。生成画像は
   [docs/screenshots/netbsd-egl/](docs/screenshots/netbsd-egl/)
   にあります。
